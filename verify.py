@@ -48,6 +48,7 @@ def templates(tmp):
 
 
 def javascript():
+    run("node", "--test", SKILLS / "quality-tests/cart.test.mjs")
     run("node", "--test", "examples/project-js/test.mjs", cwd=CODE)
     run(PY, "examples/native-orders/build.py", "--check", cwd=CODE)
     run(PY, "examples/native-orders/verify.py", cwd=CODE)

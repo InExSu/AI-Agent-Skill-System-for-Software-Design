@@ -8,6 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 SYSTEM = ROOT / "system"
+EXTRA_GROUPS = ("Окружение", "Совместимость")
 sys.path.insert(0, str(ROOT / "skills/drakonhub/scripts"))
 from drakon_model import o_json_load as read_json
 from drakon_run import Interpreter
@@ -145,13 +146,15 @@ def main():
     i.add_argument("--target", required=True, type=Path)
     i.add_argument("--dry-run", action="store_true")
     i.add_argument("names", nargs="*", default=["software-design"])
-    commands.add_parser("list", help="List skills by area")
+    listing = commands.add_parser("list", help="List core skills by area")
+    listing.add_argument("--all", action="store_true", help="Include extensions and previous names")
     args = parser.parse_args()
     if args.command == "install":
         install(args.target, args.names, args.dry_run)
     elif args.command == "list":
         for group, names in read_json(SYSTEM / "catalog.json")["groups"].items():
-            print(group, "·", ", ".join(names))
+            if args.all or group not in EXTRA_GROUPS:
+                print(group, "·", ", ".join(names))
     elif args.command == "check":
         pending = check_report(read_json(args.report), args.revision)
         if pending:

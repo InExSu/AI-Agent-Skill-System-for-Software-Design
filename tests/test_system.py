@@ -177,27 +177,71 @@ class ReportTests(unittest.TestCase):
                 design.check_report(copy_data)
 
 
+# Public names from earlier installations. Keep the expected mapping independent of the registry.
+OLD_NAMES = {
+    "spec-driven-dev": "spec-first-engineering",
+    "altitude-prompt": "software-design",
+    "depth-prompt": "software-design",
+    "range-prompt": "software-design",
+    "spaghetti-rwd": "rwd-chain",
+    "constant-naming-convention": "naming",
+    "hungarian-notation": "naming",
+    "token-economy": "agent-token-budget",
+    "self-test-design": "quality-tests",
+    "elephant-goldfish-review": "independent-review",
+    "gauntlet-loop": "independent-review",
+    "explicit-boolean-returns": "conditions-and-results",
+    "if-condition-refactor": "conditions-and-results",
+    "state-machine-if-improves-understanding": "state-design",
+    "noosphere": "state-design",
+}
+
+
 class CatalogTests(unittest.TestCase):
     def test_actual_catalog(self):
-        self.assertEqual(34, len(design.discover()))
         self.assertEqual(catalog.render(), (ROOT / "docs/catalog.md").read_text(encoding="utf-8"))
         catalog.check_links()
+
+    def test_primary_and_full_catalog(self):
+        def names(*args):
+            result = command("list", *args)
+            self.assertEqual(0, result.returncode, result.stderr)
+            return [name for line in result.stdout.splitlines() for name in line.split(" · ")[1].split(", ")]
+
+        primary, all_names = names(), names("--all")
+        self.assertTrue(15 <= len(primary) <= 20, len(primary))
+        self.assertEqual(len(primary), len(set(primary)))
+        self.assertCountEqual(all_names, list(design.discover()))
+        extras = {"orca-ade", "browser-background", "mail-vpn-smtp"} | set(OLD_NAMES)
+        self.assertEqual(set(all_names) - extras, set(primary))
+        self.assertIn("software-design", primary)
+        for action in read_json(SYSTEM / "actions.json").values():
+            self.assertTrue(set(action["skills"]) <= set(primary))
 
     def test_old_names_resolve_to_single_guides(self):
         index = read_json(SYSTEM / "catalog.json")
         aliases = index["groups"]["Совместимость"]
-        self.assertEqual(5, len(aliases))
-        self.assertFalse(set(aliases) & {name for action in read_json(SYSTEM / "actions.json").values()
-                                        for name in action["skills"]})
+        self.assertCountEqual(aliases, list(OLD_NAMES))
+        paths = design.discover()
+        for name, owner in OLD_NAMES.items():
+            with self.subTest(name=name):
+                self.assertEqual([owner, name], design.resolve([name], index, paths))
+                self.assertIn("../" + owner + "/SKILL.md", paths[name].read_text())
         with tempfile.TemporaryDirectory() as tmp, redirect_stdout(io.StringIO()):
             target = Path(tmp)
             design.install(target, aliases, False)
             design.install(target, aliases, False)
-            self.assertEqual(set(aliases) | {"software-design", "spec-first-engineering", "rwd-chain"},
-                             {p.name for p in target.iterdir()})
-            for name in aliases:
-                owner, = index["requires"][name]
-                self.assertIn("../" + owner + "/", (target / name / "SKILL.md").read_text())
+            self.assertEqual(set(aliases) | set(OLD_NAMES.values()), {p.name for p in target.iterdir()})
+            for name, owner in OLD_NAMES.items():
+                self.assertEqual(paths[owner], (target / name / ".." / owner / "SKILL.md").resolve())
+
+    def test_alias_install_preflights_owner_conflict(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp)
+            (target / "naming").mkdir()
+            result = command("install", "--target", tmp, "self-test-design", "hungarian-notation")
+            self.assertEqual(2, result.returncode)
+            self.assertEqual(["naming"], [p.name for p in target.iterdir()])
 
     def test_invalid_header(self):
         with tempfile.TemporaryDirectory() as tmp:

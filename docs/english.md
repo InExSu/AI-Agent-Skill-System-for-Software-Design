@@ -11,6 +11,10 @@ python3 design.py plan review --model parallel --json > review.json
 python3 verify.py --quick
 ```
 
+`list` shows 20 core skills including the entry point. `list --all` includes
+three environment extensions and 15 old names. Installing an old name links
+its core guide too. See the [migration table](migration.md).
+
 Choose one task (`design`, `feature`, `fix`, `refactor`, `review`) and a control
 model (`plain`, `native`, `hierarchy`, `parallel`, `composition`). Add `--ui`
 for visible behavior and `--effects` for external writes. The interpreter

@@ -6,6 +6,22 @@
 
 [Вход для агента](skills/software-design/SKILL.md) · [Каталог](docs/catalog.md) · [Пример заказа](docs/order.md) · [Переход с claude-skills](docs/migration.md) · [English](docs/english.md)
 
+## С чего начать
+
+Начните с одного навыка [software-design](skills/software-design/SKILL.md).
+Он выбирает порядок работы. Для точечного вопроса откройте нужный раздел
+[каталога](docs/catalog.md). В основном наборе 20 навыков, включая точку входа.
+
+```sh
+python3 design.py list         # основные навыки
+python3 design.py list --all   # также 3 расширения и 15 прежних имён
+```
+
+Например, для смены удара [правила проектирования состояния](skills/state-design/example.md)
+помогают определить, кто отменяет старое действие. [Проектирование проверок](skills/quality-tests/SKILL.md)
+помогает заметить позднее попадание, а [осмотр в браузере](skills/game-ui-probe/SKILL.md)
+показывает, как движется оружие. Для переименования достаточно [правил имён](skills/naming/SKILL.md).
+
 ## Попробовать
 
 Из корня клона, Python 3.11+ и стандартная библиотека.

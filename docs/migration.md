@@ -12,16 +12,28 @@
 | `spec-driven-dev` | [Спецификация и аудит](../skills/spec-first-engineering/references/markdown.md) в `spec-first-engineering` |
 | `altitude-prompt`, `range-prompt`, `depth-prompt` | [Цель, охват и глубина](../skills/software-design/brief.md) в `software-design` |
 | `spaghetti-rwd` | [Разбор процедуры](../skills/rwd-chain/refactor.md) в `rwd-chain` |
+| `hungarian-notation`, `constant-naming-convention` | [Имена и независимые соглашения](../skills/naming/SKILL.md) в `naming` |
+| `token-economy` | [Сокращение текста](../skills/agent-token-budget/SKILL.md) в `agent-token-budget` |
+| `elephant-goldfish-review`, `gauntlet-loop` | [Проверка плана или результата](../skills/independent-review/SKILL.md) в `independent-review` |
+| `self-test-design` | [Встроенные проверки](../skills/quality-tests/test-port.md) в `quality-tests` |
+| `if-condition-refactor`, `explicit-boolean-returns` | [Предикаты и коды возврата](../skills/conditions-and-results/SKILL.md) в `conditions-and-results` |
+| `state-machine-if-improves-understanding`, `noosphere` | [Автоматы и владение данными](../skills/state-design/SKILL.md) в `state-design` |
 
 Ссылки на старые `SKILL.md` остаются рабочими в полном клоне. При установке
 по прежнему имени также подключается основной навык. Для нового проекта
 достаточно начать с `software-design`.
 
+Команда `python3 design.py list` показывает основные имена. Если локальный
+скрипт использовал полный вывод, замените её на `python3 design.py list --all`.
+В старом клоне с точечными ссылками проверьте установку нужного имени через
+`install --dry-run` перед обновлением. Копия одного файла без соседних
+каталогов не включает справочники. Порядок и поля отчётов этапа 1 сохранены.
+
 ## Изменения в структуре
 
 | Раньше | Сейчас |
 |---|---|
-| 33 папки в корне, ручные списки в нескольких файлах | 26 основных и профильных навыков, 3 расширения и 5 прежних имён в [каталоге](catalog.md) |
+| 33 папки в корне, ручные списки в нескольких файлах | 20 основных навыков, 3 расширения и 15 прежних имён в [каталоге](catalog.md) |
 | Установка всех и сторонних ссылок через `install-links.sh` | Явная цель и выбор имён через `design.py install`, проверка конфликтов до записи |
 | Самостоятельные рекомендации по проектированию | Общий маршрут с проверяемыми условиями и [правила разрешения противоречий](policy.md) |
 | Большие инструкции DrakonHub и drakon-4-code | Короткий `SKILL.md`, подробности в соседнем `GUIDE.md` и тематических справочниках |

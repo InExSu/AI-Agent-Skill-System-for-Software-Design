@@ -37,7 +37,11 @@ def instruction_digest(report):
 
 
 def plan_digest(report, rules_digest=None):
-    plan = {"input": report["input"], "version": report["version"],
+    inputs = report["input"]
+    # Match design.plan compatibility: legacy reports omitted spec_first=False.
+    if "spec_first" not in inputs:
+        inputs = dict(inputs, spec_first=False)
+    plan = {"input": inputs, "version": report["version"],
             "instruction_digest": rules_digest if rules_digest is not None else instruction_digest(report),
             "steps": [{k: s[k] for k in ("id", "title", "read", "expect")}
                       for s in report["steps"]]}

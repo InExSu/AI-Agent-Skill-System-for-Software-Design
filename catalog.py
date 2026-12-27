@@ -35,7 +35,8 @@ def render():
         if len(owners) != 1 or owners[0] not in primary:
             raise ValueError(f"Expected a single core skill for {key}")
     legacy = len(index["groups"]["Совместимость"])
-    extensions = len(index["groups"]["Окружение"])
+    extensions = sum(len(index["groups"].get(group, [])) for group in EXTRA_GROUPS
+                     if group != "Совместимость")
     lines = ["# Каталог навыков", "",
              "Начните с [выбора задачи](../skills/software-design/SKILL.md). "
              "Зависимости нужны для установки. Система открывает инструкции по мере работы.",

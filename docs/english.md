@@ -11,8 +11,8 @@ python3 design.py plan review --model parallel --json > review.json
 python3 verify.py --quick
 ```
 
-`list` shows 20 core skills including the entry point. `list --all` includes
-three environment extensions and 15 old names. Installing an old name links
+`list` shows 19 core skills including the entry point. `list --all` includes
+four optional profiles (three environment-specific and one casual-game graphics profile) and 15 old names. Installing an old name links
 its core guide too. See the [migration table](migration.md).
 
 Choose one task (`design`, `feature`, `fix`, `refactor`, `review`) and a control

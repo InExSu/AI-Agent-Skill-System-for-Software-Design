@@ -5,9 +5,10 @@
     "Схемы и генерация": ["drakon-silhouette", "drakonhub", "drakon-4-code"],
     "Реализация и стиль": ["conditions-and-results", "rwd-chain", "naming"],
     "Проверка": ["tdd-bugfix", "quality-tests", "proof-of-correctness", "pluscal-tlc-model-checking", "drift-check", "independent-review"],
-    "Интерфейс и игры": ["game-ui-probe", "casual-game-graphics"],
+    "Интерфейс и игры": ["game-ui-probe"],
     "Работа агента": ["ru-psychoagent", "agent-token-budget"],
     "Окружение": ["orca-ade", "browser-background", "mail-vpn-smtp"],
+    "Предметные расширения": ["casual-game-graphics"],
     "Совместимость": [
       "spec-driven-dev", "altitude-prompt", "depth-prompt", "range-prompt", "spaghetti-rwd",
       "constant-naming-convention", "hungarian-notation", "token-economy", "self-test-design",

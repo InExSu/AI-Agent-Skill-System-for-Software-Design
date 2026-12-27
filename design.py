@@ -258,7 +258,9 @@ def main():
     s.add_argument("report", type=Path)
     s.add_argument("destination", type=Path)
     s.add_argument("--goal", required=True, help="Specific task goal, not a status or route type")
-    s.add_argument("--blocker", action="append", default=[])
+    s.add_argument("--blocker", action="append", default=[], help="Add a blocker, keeping unresolved ones")
+    s.add_argument("--resolve-blocker", action="append", default=[], metavar="TEXT",
+                   help="Resolve a saved blocker by exact description after checking the outcome")
     u = commands.add_parser("resume", help="Validate checkpoint and emit remaining work")
     u.add_argument("checkpoint", type=Path)
     u.add_argument("--report-out", type=Path, help="Extract a verified report to a new file, requires --goal")
@@ -283,10 +285,13 @@ def main():
     elif args.command == "checkpoint":
         if args.report.resolve() == args.destination.resolve():
             raise ValueError("Checkpoint must not overwrite report")
-        save_checkpoint(args.destination, read_json(args.report), args.blocker,
-                        expected_revision=args.revision, check_report=check_report,
-                        evidence_root=args.evidence_root, goal=args.goal)
+        blockers = save_checkpoint(args.destination, read_json(args.report), args.blocker,
+                                   expected_revision=args.revision, check_report=check_report,
+                                   evidence_root=args.evidence_root, goal=args.goal,
+                                   resolved=args.resolve_blocker)
         print("Checkpoint saved.")
+        if blockers:
+            print(f"Unresolved blockers: {len(blockers)}. Review with resume.")
     elif args.command == "resume":
         if args.report_out is not None and args.goal is None:
             parser.error("--report-out requires --goal")

@@ -59,7 +59,14 @@ is assumed. It is not a transactional journal or durable multi-host lock.
 `resume --report-out FILE` requires an explicit goal. After validation it
 creates a new report file exclusively. Existing paths are never overwritten.
 The report omits the checkpoint's separate blockers. Consult the validated
-checkpoint before proceeding and restate unresolved blockers at each save.
+checkpoint before proceeding.
+
+When updating the same checkpoint, retain unresolved blockers in order.
+Append new `--blocker` descriptions once. Remove only existing descriptions
+explicitly named by `--resolve-blocker` using exact string equality.
+Reject the entire update on unknown descriptions to resolve or conflicts
+between additions and removals. A new file starts with no inherited blockers.
+Resolution is an operator decision and does not mark any step as passed.
 
 Before retrying any external operation, reconcile its observed effect by
 stable operation ID. Record unknown outcomes as blocked, with a reason and

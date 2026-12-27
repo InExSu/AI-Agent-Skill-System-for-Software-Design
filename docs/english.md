@@ -65,6 +65,8 @@ full checkout accessible. Add skill names to link specialists instead.
 
 After an interruption, use `next progress.json --goal "$GOAL" --revision "$REVISION" --evidence-root artifacts` with the same planner.
 Use `resume` with the same arguments and `--report-out recovered.json` to
-extract the report to a new file. Reconcile blockers before continuing and
-repeat unresolved blockers on save. The local interruption test uses a simulated
-journal and a single writer.
+extract the report to a new file. Saving to the same checkpoint retains
+unresolved blockers. Add a new one with `--blocker`. After reconciliation,
+use `--resolve-blocker` with its exact saved description. Older releases
+without that flag require restating every open blocker on each save.
+The local interruption test uses a simulated journal and a single writer.

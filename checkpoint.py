@@ -61,14 +61,27 @@ def validate_blockers(blockers):
         raise ValueError("Expected blocker descriptions")
 
 
-def save(path, report, blockers, *, expected_revision, check_report, evidence_root=None, goal=None):
+def update_blockers(existing, added, resolved):
+    """An ordinary save must never imply that an external outcome is known."""
+    validate_blockers(added)
+    validate_blockers(resolved)
+    remove = set(resolved)
+    if remove.difference(existing):
+        raise ValueError("Unknown blocker. Use the exact description from resume.")
+    if remove.intersection(added):
+        raise ValueError("Cannot add and resolve the same blocker")
+    return [item for item in dict.fromkeys(existing + added) if item not in remove]
+
+
+def save(path, report, blockers, *, expected_revision, check_report, evidence_root=None,
+         goal=None, resolved=None):
     validate_text(expected_revision, "expected revision")
     validate_text(goal, "task goal")
     pending = check_report(report, expected_revision, evidence_root)
-    validate_blockers(blockers)
+    existing = []
     state = {"version": 2, "goal": goal, "revision": expected_revision,
              "plan_digest": plan_digest(report), "report": report,
-             "pending": pending, "blockers": blockers}
+             "pending": pending}
     path = Path(path)
     if path.is_symlink():
         raise ValueError("Checkpoint destination must not be a symbolic link")
@@ -76,6 +89,8 @@ def save(path, report, blockers, *, expected_revision, check_report, evidence_ro
         previous = load_state(path)
         if any(previous[key] != state[key] for key in ("goal", "revision", "plan_digest")):
             raise ValueError("Checkpoint belongs to another task, revision or plan; choose a new file")
+        existing = previous["blockers"]
+    state["blockers"] = update_blockers(existing, blockers, [] if resolved is None else resolved)
     fd, temporary = tempfile.mkstemp(prefix=".checkpoint-", dir=path.parent)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as stream:
@@ -86,6 +101,7 @@ def save(path, report, blockers, *, expected_revision, check_report, evidence_ro
     finally:
         if os.path.exists(temporary):
             os.unlink(temporary)
+    return state["blockers"]
 
 
 def export_report(path, report):

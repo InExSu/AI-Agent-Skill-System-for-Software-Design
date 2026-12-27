@@ -83,7 +83,7 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual("effects", effect["id"])
         effect.update(status="passed", evidence=dict(self.evidence(journal), kind="command",
                       argv=cmd, exit_code=action.returncode))
-        self.save(self.data, self.report, interrupt=True)
+        self.save(self.data, self.report, "--resolve-blocker", "Reconcile ORDER-17", interrupt=True)
         self.assertEqual(original, self.progress.read_bytes())
         staged, = self.work.glob(".checkpoint-*")
         self.assertEqual(self.data, json.loads(staged.read_text())["report"])
@@ -102,7 +102,7 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(["ORDER-17"], journal.read_text().splitlines())
         resumed["steps"][3].update(status="passed", evidence=dict(self.evidence(journal),
             kind="review", reviewer="fixture", scope="journal", findings="one ORDER-17"))
-        self.save(resumed, recovered)
+        self.save(resumed, recovered, "--resolve-blocker", "Reconcile ORDER-17")
         self.assertEqual("plain", self.cli("next", self.progress, *self.identity, "--json")["id"])
         # A saved command must remain data, even during later validations.
         resumed["steps"][3]["evidence"] = effect["evidence"]
@@ -112,6 +112,35 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual("complete", self.cli("next", self.progress, *self.identity, "--json")["state"])
         self.cli("check", recovered, *self.flags)
         self.assertEqual(["ORDER-17"], journal.read_text().splitlines())
+
+    def test_unresolved_blockers_survive_completion_and_repeated_saves(self):
+        first, second = "Reconcile ORDER-17", "Check receipt"
+        for step in self.data["steps"][3:]:
+            self.review(step)
+        self.save(self.data, self.report)
+        self.assertEqual([first], self.cli("next", self.progress, *self.identity,
+                                           "--json", code=1)["blockers"])
+        self.save(self.data, self.report, "--blocker", second, "--blocker", first)
+        self.save(self.data, self.report, "--blocker", second)
+        self.assertEqual([first, second], self.cli("resume", self.progress, *self.identity)["blockers"])
+        self.save(self.data, self.report, "--resolve-blocker", first)
+        self.assertEqual([second], self.cli("next", self.progress, *self.identity,
+                                            "--json", code=1)["blockers"])
+        self.save(self.data, self.report, "--resolve-blocker", second)
+        self.assertEqual("complete", self.cli("next", self.progress, *self.identity, "--json")["state"])
+
+    def test_invalid_resolution_is_atomic(self):
+        original = self.progress.read_bytes()
+        first = "Reconcile ORDER-17"
+        for extra in (("--resolve-blocker", "Reconcile ORDER"),
+                      ("--resolve-blocker", first, "--blocker", first),
+                      ("--resolve-blocker", first, "--resolve-blocker", "other"),
+                      ("--resolve-blocker", "  ")):
+            self.cli("checkpoint", self.report, self.progress, *self.identity, *extra, code=2)
+            self.assertEqual(original, self.progress.read_bytes())
+        new = self.work / "other.json"
+        self.cli("checkpoint", self.report, new, *self.identity, "--resolve-blocker", first, code=2)
+        self.assertFalse(new.exists())
 
     def test_reject_drift_before_export_and_preserve_files(self):
         destination = self.work / "export.json"

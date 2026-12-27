@@ -47,12 +47,12 @@ python3 verify.py --quick
 
 ## Посмотреть маршрут в VS Code
 
-1. Установите [DRAKON Preview 0.4.0](https://github.com/InExSu/VSCode-DRAKON/releases/tag/v0.4.0). Для файла
-   `.vsix` выберите **Extensions → … → Install from VSIX…**.
+1. Установите [DRAKON Railway, Petri & Model Checker 0.9.1](https://github.com/InExSu/VSCode-DRAKON-Railway-Petri-Model-Checker/releases/tag/v0.9.1).
+   См. [установку и возможности расширения](https://github.com/InExSu/VSCode-DRAKON-Railway-Petri-Model-Checker#readme), в том числе переход со старого идентификатора.
 2. Откройте [system/route.dsl](system/route.dsl) в локальном клоне.
    В меню вкладки выберите **Reopen Editor With… → DRAKON Preview**.
 3. Переключайтесь между **Железная дорога** и **Исходник**. Для вида
-   **Схема** откройте [system/route.drakon](system/route.drakon) с нативной геометрией.
+   **ДРАКОН** откройте [system/route.drakon](system/route.drakon) с нативной геометрией.
 
 Правьте маршрут в DSL и [пересобирайте граф](CONTRIBUTING.md).
 Для проверки поведения используйте `python3 verify.py --quick`.

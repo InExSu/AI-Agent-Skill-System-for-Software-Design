@@ -2,9 +2,11 @@
 
 **Stable release [v1.0.0](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/releases/tag/v1.0.0)** · [Download ZIP](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/archive/refs/tags/v1.0.0.zip) · [Release notes and checks](release-1.0.md)
 
-In VS Code, install [DRAKON Preview](https://github.com/InExSu/VSCode-DRAKON/releases/tag/v0.4.0), open [route.dsl](../system/route.dsl)
-and choose **Reopen Editor With… → DRAKON Preview** for railway and source views.
-Open [route.drakon](../system/route.drakon) for native geometry.
+In VS Code, install [DRAKON Railway, Petri & Model Checker 0.9.1](https://github.com/InExSu/VSCode-DRAKON-Railway-Petri-Model-Checker/releases/tag/v0.9.1)
+(see the [extension documentation](https://github.com/InExSu/VSCode-DRAKON-Railway-Petri-Model-Checker/blob/main/README.en.md), including migration from the old extension ID).
+Open [route.dsl](../system/route.dsl) and choose **Reopen Editor With… → DRAKON Preview**
+for Railway and Source. For DRAKON (**ДРАКОН**), open [route.drakon](../system/route.drakon)
+with the native geometry.
 
 Open [the entry skill](../skills/software-design/SKILL.md) or select a
 [specialist](catalog.md). The working instructions are primarily in Russian.

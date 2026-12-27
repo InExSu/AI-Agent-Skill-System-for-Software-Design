@@ -31,9 +31,12 @@ Keep declared, integrity-checked and independently verified results distinct.
 
 `next` uses the same validation as `check` for populated reports. It also accepts
 an unchanged, blank plan template without an expected revision. This exception
-does not apply to `check`, `checkpoint` or `resume`. For a checkpoint, `next`
-requires both the expected goal and revision and validates it as for `resume`.
-Checkpoint blockers take precedence over any remaining step or completion.
+does not apply to `check`, `checkpoint` or `resume`. For a checkpoint, both
+`next` and `check` require the expected goal and revision and run the same
+validation as `resume`. Checkpoint blockers take precedence over completion.
+`check` returns 0 only for a valid input with no pending steps or blockers,
+1 for unfinished or blocked work and 2 on validation errors. A standalone
+report cannot report blockers stored separately in a checkpoint.
 References in `guides` come from the action registry and do not add plan steps.
 
 ## Checkpoint

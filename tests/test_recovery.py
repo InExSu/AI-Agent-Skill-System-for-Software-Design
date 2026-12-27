@@ -103,6 +103,7 @@ class RecoveryTests(unittest.TestCase):
         resumed["steps"][3].update(status="passed", evidence=dict(self.evidence(journal),
             kind="review", reviewer="fixture", scope="journal", findings="one ORDER-17"))
         self.save(resumed, recovered, "--resolve-blocker", "Reconcile ORDER-17")
+        self.cli("check", self.progress, *self.identity, code=1)
         self.assertEqual("plain", self.cli("next", self.progress, *self.identity, "--json")["id"])
         # A saved command must remain data, even during later validations.
         resumed["steps"][3]["evidence"] = effect["evidence"]
@@ -111,6 +112,7 @@ class RecoveryTests(unittest.TestCase):
         self.save(resumed, recovered)
         self.assertEqual("complete", self.cli("next", self.progress, *self.identity, "--json")["state"])
         self.cli("check", recovered, *self.flags)
+        self.cli("check", self.progress, *self.identity)
         self.assertEqual(["ORDER-17"], journal.read_text().splitlines())
 
     def test_unresolved_blockers_survive_completion_and_repeated_saves(self):
@@ -120,6 +122,8 @@ class RecoveryTests(unittest.TestCase):
         self.save(self.data, self.report)
         self.assertEqual([first], self.cli("next", self.progress, *self.identity,
                                            "--json", code=1)["blockers"])
+        self.cli("check", self.report, *self.flags)
+        self.cli("check", self.progress, *self.identity, code=1)
         self.save(self.data, self.report, "--blocker", second, "--blocker", first)
         self.save(self.data, self.report, "--blocker", second)
         self.assertEqual([first, second], self.cli("resume", self.progress, *self.identity)["blockers"])
@@ -127,6 +131,7 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual([second], self.cli("next", self.progress, *self.identity,
                                             "--json", code=1)["blockers"])
         self.save(self.data, self.report, "--resolve-blocker", second)
+        self.cli("check", self.progress, *self.identity)
         self.assertEqual("complete", self.cli("next", self.progress, *self.identity, "--json")["state"])
 
     def test_invalid_resolution_is_atomic(self):
@@ -147,8 +152,8 @@ class RecoveryTests(unittest.TestCase):
         original = self.progress.read_bytes()
 
         def reject(flags):
-            for command in ("resume", "next"):
-                args = ["--report-out", destination] if command == "resume" else ["--json"]
+            for command, args in (("resume", ["--report-out", destination]),
+                                  ("next", ["--json"]), ("check", [])):
                 self.cli(command, self.progress, *flags, *args, code=2)
                 self.assertFalse(destination.exists())
 

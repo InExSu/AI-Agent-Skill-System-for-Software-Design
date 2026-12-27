@@ -12,7 +12,8 @@ python3 verify.py --quick
 ```
 
 `list` shows 19 core skills including the entry point. `list --all` includes
-four optional profiles (three environment-specific and one casual-game graphics profile) and 15 old names. Installing an old name links
+four optional profiles (three environment-specific and one casual-game
+graphics profile) and 15 old names. Installing an old name links
 its core guide too. See the [migration table](migration.md).
 
 Choose one task (`design`, `feature`, `fix`, `refactor`, `review`) and a control
@@ -30,9 +31,16 @@ with the requirements. [Previous names](migration.md) still work in a full check
 Fill in the tested `revision` and each step's `status` and `evidence`.
 Run `python3 design.py check review.json --revision REVISION`.
 Exit 0 means the report is complete, 1 means unfinished, 2 means invalid.
-This checks structure and completeness only. The [order review](order.md)
+For the legacy v1 format this checks structure and completeness only. The [order review](order.md)
 shows a real, local execution with simulated effects. Full verification uses
 Node.js 24 and optionally PHP 8.3+ CLI with `proc_open`.
+
+For structured evidence v2 and handoff, see the [data contract](evidence-contract.md)
+and [checkpoint/resume guide](handoff.md). The checkpoint binds the goal,
+revision, plan and instruction fingerprint; it never replays external actions.
+On plan, revision or goal changes reconcile evidence and use a new checkpoint.
+Only run verification commands when the task permits them. See the
+[1.0 release candidate and limitations](release-1.0.md).
 
 To install, use `python3 design.py install --target "$HOME/.agents/skills" --dry-run`
 and then omit `--dry-run`. The default links only the entry skill. Keep the

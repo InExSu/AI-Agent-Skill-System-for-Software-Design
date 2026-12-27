@@ -27,6 +27,15 @@ A matching digest proves integrity of the referenced bytes, not provenance,
 coverage, independence or actual execution. No command from evidence is run.
 Keep declared, integrity-checked and independently verified results distinct.
 
+## Next step
+
+`next` uses the same validation as `check` for populated reports. It also accepts
+an unchanged, blank plan template without an expected revision. This exception
+does not apply to `check`, `checkpoint` or `resume`. For a checkpoint, `next`
+requires both the expected goal and revision and validates it as for `resume`.
+Checkpoint blockers take precedence over any remaining step or completion.
+References in `guides` come from the action registry and do not add plan steps.
+
 ## Checkpoint
 
 The checkpoint v2 object contains version, goal, revision, plan_digest,
@@ -46,6 +55,11 @@ must not be treated as a completed run. The destination of a saved checkpoint
 must not be a symbolic link, the source report, or an unrelated checkpoint.
 The save operation atomically replaces a file on one filesystem; one writer
 is assumed. It is not a transactional journal or durable multi-host lock.
+
+`resume --report-out FILE` requires an explicit goal. After validation it
+creates a new report file exclusively. Existing paths are never overwritten.
+The report omits the checkpoint's separate blockers. Consult the validated
+checkpoint before proceeding and restate unresolved blockers at each save.
 
 Before retrying any external operation, reconcile its observed effect by
 stable operation ID. Record unknown outcomes as blocked, with a reason and

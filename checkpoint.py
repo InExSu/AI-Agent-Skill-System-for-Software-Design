@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 CONTEXT_FILES = (
-    "AGENTS.md", "design.py", "checkpoint.py", "evidence.py",
+    "AGENTS.md", "design.py", "checkpoint.py", "evidence.py", "pinning.py",
     "system/route.dsl", "system/route.drakon", "system/route.model.json",
     "system/actions.json", "system/requirements.md", "docs/policy.md",
     "docs/evidence-contract.md", "skills/software-design/SKILL.md",
@@ -86,6 +86,14 @@ def save(path, report, blockers, *, expected_revision, check_report, evidence_ro
     finally:
         if os.path.exists(temporary):
             os.unlink(temporary)
+
+
+def export_report(path, report):
+    """Create a private working copy without touching any existing path."""
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as stream:
+        json.dump(report, stream, ensure_ascii=False, indent=2)
+        stream.write("\n")
 
 
 def load_state(path):

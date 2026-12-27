@@ -5,8 +5,9 @@ import json
 import re
 import sys
 from pathlib import Path
+import pinning
 from evidence import validate as validate_evidence
-from checkpoint import save as save_checkpoint, resume as resume_checkpoint, load_state
+from checkpoint import save as save_checkpoint, resume as resume_checkpoint, validate_state, export_report
 
 ROOT = Path(__file__).resolve().parent
 SYSTEM = ROOT / "system"
@@ -48,10 +49,32 @@ def resolve(requests, catalog, paths):
     return done
 
 
-def install(target, names, dry_run):
-    paths = discover()
-    names = resolve(names, read_json(SYSTEM / "catalog.json"), paths)
+def install(target, names, dry_run, pin=None):
     target = target.expanduser().resolve()
+    if target.exists() and not target.is_dir():
+        raise ValueError(f"Not a directory: {target}")
+    frozen = pinning.snapshot_path(target)
+    if pin is None:
+        if (frozen.exists() or frozen.is_symlink()) and frozen != ROOT:
+            raise ValueError("This target has a snapshot. Use its --pin or another target.")
+        paths = discover()
+        catalog = read_json(SYSTEM / "catalog.json")
+    else:
+        commit, files = pinning.snapshot(ROOT, pin)
+        paths = {}
+        for path in files:
+            if len(path.parts) == 3 and path.parts[0] in ("skills", "extensions") and path.name == "SKILL.md":
+                key = path.parent.name
+                if key in paths or not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", key):
+                    raise ValueError(f"Invalid or duplicate skill: {key}")
+                paths[key] = frozen / path
+        catalog = json.loads(files[Path("system/catalog.json")][0])
+        for key in paths.keys() | discover().keys():
+            link = target / key
+            if (link.is_symlink() or link.exists()) and (
+                    not link.is_symlink() or key not in paths or link.resolve() != paths[key].parent):
+                raise ValueError(f"Existing skills from another installation: {link}")
+    names = resolve(names, catalog, paths)
     pending = []
     for name in names:
         src, dest = paths[name].parent, target / name
@@ -60,6 +83,9 @@ def install(target, names, dry_run):
         if dest.is_symlink() or dest.exists():
             raise ValueError(f"Already occupied: {dest}")
         pending.append((src, dest))
+    if pin is not None:
+        pinning.materialize(frozen, files, dry_run)
+        print(f"Pinned commit: {commit}\nPlanner: {frozen / 'design.py'}")
     if not dry_run:
         target.mkdir(parents=True, exist_ok=True)
     for src, dest in pending:
@@ -73,7 +99,7 @@ def machine():
     return Interpreter(read_json(SYSTEM / "route.drakon"), read_json(SYSTEM / "route.model.json"))
 
 
-def plan(inputs):
+def plan(inputs, *, version=1):
     engine = machine()
     domains = engine.o_model["domains"]
     # Four-field requests and reports predate the explicit opt-in.
@@ -96,17 +122,19 @@ def plan(inputs):
         action = actions[event]
         refs = [paths[name].relative_to(ROOT).as_posix() for name in action["skills"]]
         steps.append(dict(id=event, title=titles[event], read=refs, expect=action["expect"],
-                          status="pending", evidence=""))
-    return dict(version=1, input=inputs, revision="", steps=steps)
+                          status="pending", evidence=None if version == 2 else ""))
+    return dict(version=version, input=inputs, revision="", steps=steps)
 
 
-def check_report(report, revision=None, evidence_root=None):
+def check_report(report, revision=None, evidence_root=None, *, allow_template=False):
     """Check completeness and plan drift. Never execute commands from evidence."""
     if not isinstance(report, dict):
         raise ValueError("Expected a report object")
-    expected = plan(report.get("input"))
+    expected = plan(report.get("input"), version=report.get("version"))
     if report.keys() != expected.keys() or type(report["version"]) is not int or report["version"] not in (1, 2):
         raise ValueError("Unsupported report format")
+    if allow_template and revision is None and report == expected:
+        return [step["id"] for step in expected["steps"]]
     if not isinstance(report["revision"], str) or not report["revision"].strip():
         raise ValueError("Missing revision")
     if revision is not None and report["revision"] != revision:
@@ -139,6 +167,70 @@ def check_report(report, revision=None, evidence_root=None):
     return pending
 
 
+def restore(state, revision, evidence_root, goal):
+    validate_state(state)
+    report = state["report"]
+    current = plan(report["input"], version=report["version"])
+    return resume_checkpoint(state, current, expected_revision=revision,
+                             check_report=check_report, evidence_root=evidence_root,
+                             expected_goal=goal)
+
+
+def next_step(data, revision=None, evidence_root=None, goal=None):
+    """Select one existing plan step without replaying evidence or executing actions."""
+    if isinstance(data, dict) and "report" in data:
+        if goal is None or revision is None:
+            raise ValueError("Checkpoint requires --goal and --revision")
+        result = restore(data, revision, evidence_root, goal)
+        if result["blockers"]:
+            return dict(state="blocked", blockers=result["blockers"],
+                        external_effects=result["external_effects"], total=len(result["report"]["steps"]))
+        step = describe_step(result["report"], result["pending"])
+        step["external_effects"] = result["external_effects"]
+        return step
+    if goal is not None:
+        raise ValueError("--goal requires a checkpoint")
+    pending = check_report(data, revision, evidence_root, allow_template=True)
+    return describe_step(data, pending)
+
+
+def describe_step(report, pending):
+    total = len(report["steps"])
+    if not pending:
+        return dict(state="complete", total=total)
+    position, step = next((i, s) for i, s in enumerate(report["steps"], 1) if s["id"] == pending[0])
+    action = read_json(SYSTEM / "actions.json")[step["id"]]
+    state = "missing-evidence" if step["status"] == "passed" else step["status"]
+    return dict(state=state, position=position, total=total, id=step["id"], title=step["title"],
+                read=step["read"], guides=action.get("guides", []), expect=step["expect"])
+
+
+def print_next(result):
+    if "external_effects" in result:
+        print("Сверьте фактический результат внешних действий до возможного повтора.")
+    if result.get("blockers"):
+        print("Работа заблокирована. Проверьте записи в контрольной точке.")
+        for blocker in result["blockers"]:
+            print("•", json.dumps(blocker, ensure_ascii=False))
+        return
+    if result["state"] == "complete":
+        print("Отчёт заполнен. Проверки повторно не запускались.")
+        return
+    print(f'{result["position"]}/{result["total"]}. {result["title"]} [{result["id"]}]')
+    print(result["expect"])
+    for path in result["read"]:
+        print("→", path)
+    for path in result["guides"]:
+        print("Справка по шагу →", path)
+    notice = {
+        "blocked": "Шаг заблокирован. Уточните, что мешает его выполнить.",
+        "failed": "Проверка упала. Разберите сбой и повторите проверку.",
+        "missing-evidence": "У шага со статусом passed нет подтверждения.",
+    }
+    if result["state"] in notice:
+        print(notice[result["state"]])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -151,6 +243,12 @@ def main():
     p.add_argument("--spec-first", action="store_true",
                    help="Request contract and conformance steps even for a local change")
     p.add_argument("--json", action="store_true", help="Emit a blank evidence report")
+    n = commands.add_parser("next", help="Show the first unfinished step of a report or checkpoint")
+    n.add_argument("source", type=Path)
+    n.add_argument("--json", action="store_true")
+    n.add_argument("--goal", help="Required for checkpoints")
+    n.add_argument("--revision", help="Required for checkpoints and populated v2 reports")
+    n.add_argument("--evidence-root", type=Path)
     c = commands.add_parser("check", help="Validate a completed report without executing it")
     c.add_argument("report", type=Path)
     p.add_argument("--evidence-v2", action="store_true", help="Emit structured evidence report with --json")
@@ -163,6 +261,7 @@ def main():
     s.add_argument("--blocker", action="append", default=[])
     u = commands.add_parser("resume", help="Validate checkpoint and emit remaining work")
     u.add_argument("checkpoint", type=Path)
+    u.add_argument("--report-out", type=Path, help="Extract a verified report to a new file, requires --goal")
     u.add_argument("--goal", help="Reject a checkpoint belonging to another task goal")
     for command in (s, u):
         command.add_argument("--revision", required=True)
@@ -170,12 +269,13 @@ def main():
     i = commands.add_parser("install", help="Link selected skills without replacing files")
     i.add_argument("--target", required=True, type=Path)
     i.add_argument("--dry-run", action="store_true")
+    i.add_argument("--pin", metavar="TAG_OR_SHA", help="Use an isolated copy of a local tag or full commit")
     i.add_argument("names", nargs="*", default=["software-design"])
     listing = commands.add_parser("list", help="List core skills by area")
     listing.add_argument("--all", action="store_true", help="Include extensions and previous names")
     args = parser.parse_args()
     if args.command == "install":
-        install(args.target, args.names, args.dry_run)
+        install(args.target, args.names, args.dry_run, args.pin)
     elif args.command == "list":
         for group, names in read_json(SYSTEM / "catalog.json")["groups"].items():
             if args.all or group not in EXTRA_GROUPS:
@@ -188,13 +288,19 @@ def main():
                         evidence_root=args.evidence_root, goal=args.goal)
         print("Checkpoint saved.")
     elif args.command == "resume":
-        state = load_state(args.checkpoint)
-        current = plan(state["report"]["input"])
-        current["version"] = state["report"]["version"]
-        result = resume_checkpoint(state, current, expected_revision=args.revision,
-                                   check_report=check_report, evidence_root=args.evidence_root,
-                                   expected_goal=args.goal)
+        if args.report_out is not None and args.goal is None:
+            parser.error("--report-out requires --goal")
+        result = restore(read_json(args.checkpoint), args.revision, args.evidence_root, args.goal)
+        if args.report_out is not None:
+            export_report(args.report_out, result["report"])
         print(json.dumps(result, ensure_ascii=False, indent=2))
+    elif args.command == "next":
+        result = next_step(read_json(args.source), args.revision, args.evidence_root, args.goal)
+        if args.json:
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        else:
+            print_next(result)
+        return 0 if result["state"] in ("pending", "complete") else 1
     elif args.command == "check":
         report = read_json(args.report)
         pending = check_report(report, args.revision, args.evidence_root)
@@ -203,13 +309,9 @@ def main():
             return 1
         print("Report complete. " + ("Artifact integrity checked. " if report["version"] == 2 else "") + "Evidence was not independently replayed.")
     else:
-        result = plan({k: getattr(args, k) for k in domains})
-        if args.evidence_v2:
-            if not args.json:
-                parser.error("--evidence-v2 requires --json")
-            result["version"] = 2
-            for step in result["steps"]:
-                step["evidence"] = None
+        if args.evidence_v2 and not args.json:
+            parser.error("--evidence-v2 requires --json")
+        result = plan({k: getattr(args, k) for k in domains}, version=2 if args.evidence_v2 else 1)
         if args.json:
             print(json.dumps(result, ensure_ascii=False, indent=2))
         else:

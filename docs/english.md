@@ -1,5 +1,10 @@
 # AI Agent Skill System for Software Design
 
+[v1.0.0-rc.1](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/releases/tag/v1.0.0-rc.1) is published as a prerelease.
+In VS Code, install [DRAKON Preview](https://github.com/InExSu/VSCode-DRAKON/releases/tag/v0.4.0), open [route.dsl](../system/route.dsl)
+and choose **Reopen Editor With… → DRAKON Preview** for railway and source views.
+Open [route.drakon](../system/route.drakon) for native geometry.
+
 Open [the entry skill](../skills/software-design/SKILL.md) or select a
 [specialist](catalog.md). The working instructions are primarily in Russian.
 The planner uses Python 3.11+ with no external packages. Run in the repository root.
@@ -8,6 +13,7 @@ The planner uses Python 3.11+ with no external packages. Run in the repository r
 python3 design.py list
 python3 design.py plan fix --model hierarchy --effects
 python3 design.py plan review --model parallel --json > review.json
+python3 design.py next review.json
 python3 verify.py --quick
 ```
 
@@ -15,6 +21,12 @@ python3 verify.py --quick
 four optional profiles (three environment-specific and one casual-game
 graphics profile) and 15 old names. Installing an old name links
 its core guide too. See the [migration table](migration.md).
+
+To [pin a task](pinning.md), run
+`python3 design.py install --target "$HOME/task-a/skills" --pin v1.0.0-rc.1`
+in an updated checkout with the local tag. A full commit ID also works.
+Use the printed planner path and a separate target for each version.
+The snapshot provides the commands of the selected revision.
 
 Choose one task (`design`, `feature`, `fix`, `refactor`, `review`) and a control
 model (`plain`, `native`, `hierarchy`, `parallel`, `composition`). Add `--ui`
@@ -28,6 +40,11 @@ Record a domain contract before changing behavior, then compare independent
 expectations and observations. For design work, compare the proposed checks
 with the requirements. [Previous names](migration.md) still work in a full checkout.
 
+Use `next` on a fresh template or a validated report to display one unfinished
+step, its instructions and relevant references. The report is read-only.
+Use `--json` for machine-readable output. `next` and `install --pin` were added
+after the RC. For these commands pin the full commit containing them.
+
 Fill in the tested `revision` and each step's `status` and `evidence`.
 Run `python3 design.py check review.json --revision REVISION`.
 Exit 0 means the report is complete, 1 means unfinished, 2 means invalid.
@@ -35,7 +52,7 @@ For the legacy v1 format this checks structure and completeness only. The [order
 shows a real, local execution with simulated effects. Full verification uses
 Node.js 24 and optionally PHP 8.3+ CLI with `proc_open`.
 
-For structured evidence v2 and handoff, see the [data contract](evidence-contract.md)
+For structured evidence v2 and resuming work, see the [data contract](evidence-contract.md)
 and [checkpoint/resume guide](handoff.md). The checkpoint binds the goal,
 revision, plan and instruction fingerprint; it never replays external actions.
 On plan, revision or goal changes reconcile evidence and use a new checkpoint.
@@ -45,3 +62,9 @@ Only run verification commands when the task permits them. See the
 To install, use `python3 design.py install --target "$HOME/.agents/skills" --dry-run`
 and then omit `--dry-run`. The default links only the entry skill. Keep the
 full checkout accessible. Add skill names to link specialists instead.
+
+After an interruption, use `next progress.json --goal "$GOAL" --revision "$REVISION" --evidence-root artifacts` with the same planner.
+Use `resume` with the same arguments and `--report-out recovered.json` to
+extract the report to a new file. Reconcile blockers before continuing and
+repeat unresolved blockers on save. The local interruption test uses a simulated
+journal and a single writer.

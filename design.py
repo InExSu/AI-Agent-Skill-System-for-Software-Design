@@ -6,6 +6,7 @@ import re
 import sys
 from pathlib import Path
 from evidence import validate as validate_evidence
+from checkpoint import save as save_checkpoint, resume as resume_checkpoint, load_state
 
 ROOT = Path(__file__).resolve().parent
 SYSTEM = ROOT / "system"
@@ -110,8 +111,11 @@ def check_report(report, revision=None, evidence_root=None):
         raise ValueError("Missing revision")
     if revision is not None and report["revision"] != revision:
         raise ValueError("Revision mismatch")
-    if report["version"] == 2 and (evidence_root is None or revision is None):
-        raise ValueError("v2 requires an evidence root and expected revision")
+    if report["version"] == 2:
+        if evidence_root is None or revision is None:
+            raise ValueError("v2 requires an evidence root and expected revision")
+        if not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", revision):
+            raise ValueError("v2 requires a full revision identifier")
     steps = report["steps"]
     if not isinstance(steps, list) or len(steps) != len(expected["steps"]):
         raise ValueError("Step count mismatch")
@@ -152,6 +156,16 @@ def main():
     p.add_argument("--evidence-v2", action="store_true", help="Emit structured evidence report with --json")
     c.add_argument("--evidence-root", type=Path)
     c.add_argument("--revision", help="Require the exact revision identifier")
+    s = commands.add_parser("checkpoint", help="Save progress atomically")
+    s.add_argument("report", type=Path)
+    s.add_argument("destination", type=Path)
+    s.add_argument("--goal", required=True, help="Specific task goal, not a status or route type")
+    s.add_argument("--blocker", action="append", default=[])
+    u = commands.add_parser("resume", help="Validate checkpoint and emit remaining work")
+    u.add_argument("checkpoint", type=Path)
+    for command in (s, u):
+        command.add_argument("--revision", required=True)
+        command.add_argument("--evidence-root", type=Path)
     i = commands.add_parser("install", help="Link selected skills without replacing files")
     i.add_argument("--target", required=True, type=Path)
     i.add_argument("--dry-run", action="store_true")
@@ -165,6 +179,20 @@ def main():
         for group, names in read_json(SYSTEM / "catalog.json")["groups"].items():
             if args.all or group not in EXTRA_GROUPS:
                 print(group, "·", ", ".join(names))
+    elif args.command == "checkpoint":
+        if args.report.resolve() == args.destination.resolve():
+            raise ValueError("Checkpoint must not overwrite report")
+        save_checkpoint(args.destination, read_json(args.report), args.blocker,
+                        expected_revision=args.revision, check_report=check_report,
+                        evidence_root=args.evidence_root, goal=args.goal)
+        print("Checkpoint saved.")
+    elif args.command == "resume":
+        state = load_state(args.checkpoint)
+        current = plan(state["report"]["input"])
+        current["version"] = state["report"]["version"]
+        result = resume_checkpoint(state, current, expected_revision=args.revision,
+                                   check_report=check_report, evidence_root=args.evidence_root)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
     elif args.command == "check":
         report = read_json(args.report)
         pending = check_report(report, args.revision, args.evidence_root)

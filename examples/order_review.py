@@ -9,6 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import design
+from drakon_hierarchy import Hierarchy
 
 HUB = ROOT / "skills/drakonhub"
 CODE = ROOT / "skills/drakon-4-code"
@@ -20,9 +21,9 @@ ENV = dict(os.environ, DRAKONHUB_DIR=str(HUB), PYTHONDONTWRITEBYTECODE="1")
 
 # Expectations are from the order requirements, independent of the graph and CLI.
 CASES = [
-    (False, [True], "rejected", "accepted reject"),
-    (True, [False, True], "shipped", "accepted reserve attempt attempt paid ship"),
-    (True, [False, False], "rejected", "accepted reserve attempt attempt release reject"),
+    ("R1", False, [True], "rejected", "accepted reject"),
+    ("R2", True, [False, True], "shipped", "accepted reserve attempt attempt paid ship"),
+    ("R3", True, [False, False], "rejected", "accepted reserve attempt attempt release reject"),
 ]
 
 
@@ -40,15 +41,24 @@ def review():
     run(sys.executable, CODE / "scripts/compile_hierarchy_js.py", MANIFEST, MODULE, "--check")
     checks["baseline"] = "compile_hierarchy_js.py --check passed. Offline hierarchy-js/cli.mjs, " + run("node","-v").strip()
 
-    logs = []
-    for available, responses, outcome, events in CASES:
-        data = json.dumps(dict(available=available, responses=responses))
+    model = Hierarchy(MANIFEST)
+    logs, comparisons = [], []
+    checks["contract"] = ("R1 no stock means no billing. R2 retry once after a refusal. "
+                          "R3 release the reservation exactly once after two refusals. "
+                          "Payment replies are simulated explicit decisions, never timeouts.")
+    for rule, available, responses, outcome, events in CASES:
+        inputs = dict(available=available, responses=responses)
+        data = json.dumps(inputs)
         result = json.loads(run("node", DEMO/"cli.mjs", data=data))
         if (result["status"], result["outcome"], result["events"]) != ("ok", outcome, events.split()):
             raise ValueError(f"Unexpected decision for {data}: {result}")
-        logs.append(f"{data} -> {outcome} [{events}]")
+        if model.run(inputs) != result:
+            raise ValueError(f"{rule} model and generated JS differ for {data}")
+        logs.append(f"{rule} {data} -> {outcome} [{events}]")
+        comparisons.append(f"{rule} matched expected events and outcome, {len(result['trace'])} trace rows identical")
     checks["inspect"] = logs[0]
     checks["effects"] = " | ".join(logs[1:])
+    checks["conformance"] = " | ".join(comparisons)
 
     tree = run(sys.executable, CODE/"scripts/hierarchy_map.py", MANIFEST, "--mermaid")
     audit = json.loads(run(sys.executable, CODE/"scripts/hierarchy_audit.py", MANIFEST))

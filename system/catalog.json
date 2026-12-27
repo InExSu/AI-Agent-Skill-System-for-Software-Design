@@ -1,17 +1,22 @@
 {
   "groups": {
     "Вход": ["software-design"],
-    "Требования и архитектура": ["spec-driven-dev", "state-machine-if-improves-understanding", "noosphere", "pure-functions", "self-test-design"],
+    "Требования и архитектура": ["spec-first-engineering", "state-machine-if-improves-understanding", "noosphere", "pure-functions", "self-test-design"],
     "Схемы и генерация": ["drakon-silhouette", "drakonhub", "drakon-4-code"],
-    "Реализация и стиль": ["if-condition-refactor", "explicit-boolean-returns", "rwd-chain", "spaghetti-rwd", "hungarian-notation", "constant-naming-convention"],
+    "Реализация и стиль": ["if-condition-refactor", "explicit-boolean-returns", "rwd-chain", "hungarian-notation", "constant-naming-convention"],
     "Проверка": ["tdd-bugfix", "quality-tests", "proof-of-correctness", "pluscal-tlc-model-checking", "drift-check"],
     "Интерфейс и игры": ["game-ui-probe", "casual-game-graphics"],
-    "Постановка задачи и ревью": ["altitude-prompt", "depth-prompt", "range-prompt", "elephant-goldfish-review", "gauntlet-loop"],
+    "Независимое ревью": ["elephant-goldfish-review", "gauntlet-loop"],
     "Работа агента": ["ru-psychoagent", "agent-token-budget", "token-economy"],
-    "Окружение": ["orca-ade", "browser-background", "mail-vpn-smtp"]
+    "Окружение": ["orca-ade", "browser-background", "mail-vpn-smtp"],
+    "Совместимость": ["spec-driven-dev", "altitude-prompt", "depth-prompt", "range-prompt", "spaghetti-rwd"]
   },
   "requires": {
     "drakon-4-code": ["drakonhub"],
+    "spec-driven-dev": ["spec-first-engineering"],
+    "altitude-prompt": ["software-design"],
+    "depth-prompt": ["software-design"],
+    "range-prompt": ["software-design"],
     "spaghetti-rwd": ["rwd-chain"],
     "browser-background": ["orca-ade"]
   }

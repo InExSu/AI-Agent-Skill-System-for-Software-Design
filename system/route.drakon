@@ -19,234 +19,262 @@
         "4": {
             "type": "action",
             "style": "",
-            "content": "Проверить интерфейс",
+            "content": "Сопоставить с контрактом",
             "one": "3"
         },
         "5": {
             "type": "question",
             "style": "",
             "flag1": 1,
-            "content": "Важен интерфейс?",
+            "content": "Контракт задан?",
             "one": "4",
             "two": "3"
         },
         "6": {
             "type": "action",
             "style": "",
-            "content": "Проверить поведение",
+            "content": "Проверить интерфейс",
             "one": "5"
         },
         "7": {
-            "type": "action",
+            "type": "question",
             "style": "",
-            "content": "Воспроизвести генерацию",
-            "one": "6"
+            "flag1": 1,
+            "content": "Важен интерфейс?",
+            "one": "6",
+            "two": "5"
         },
         "8": {
             "type": "action",
             "style": "",
-            "content": "Изменить схему",
+            "content": "Проверить поведение",
             "one": "7"
         },
         "9": {
             "type": "action",
             "style": "",
-            "content": "Реализовать изменение",
-            "one": "6"
+            "content": "Воспроизвести генерацию",
+            "one": "8"
         },
         "10": {
-            "type": "question",
+            "type": "action",
             "style": "",
-            "flag1": 1,
-            "content": "Источник в схемах?",
-            "one": "8",
-            "two": "9"
+            "content": "Изменить схему",
+            "one": "9"
         },
         "11": {
             "type": "action",
             "style": "",
-            "content": "Уточнить критерии приёмки",
-            "one": "10"
+            "content": "Реализовать изменение",
+            "one": "8"
         },
         "12": {
-            "type": "action",
-            "style": "",
-            "content": "Подготовить заключение",
-            "one": "5"
-        },
-        "13": {
             "type": "question",
             "style": "",
             "flag1": 1,
-            "content": "Нужна реализация?",
-            "one": "11",
-            "two": "12"
+            "content": "Источник в схемах?",
+            "one": "10",
+            "two": "11"
+        },
+        "13": {
+            "type": "action",
+            "style": "",
+            "content": "Уточнить критерии приёмки",
+            "one": "12"
         },
         "14": {
             "type": "action",
             "style": "",
-            "content": "Определить границы функций",
-            "one": "13"
+            "content": "Подготовить заключение",
+            "one": "7"
         },
         "15": {
-            "type": "case",
+            "type": "question",
             "style": "",
-            "content": "plain",
-            "one": "14",
-            "two": "17"
+            "flag1": 1,
+            "content": "Нужна реализация?",
+            "one": "13",
+            "two": "14"
         },
         "16": {
             "type": "action",
             "style": "",
-            "content": "Разобрать маршруты схемы",
-            "one": "13"
+            "content": "Определить границы функций",
+            "one": "15"
         },
         "17": {
             "type": "case",
             "style": "",
-            "content": "native",
+            "content": "plain",
             "one": "16",
             "two": "19"
         },
         "18": {
             "type": "action",
             "style": "",
-            "content": "Разобрать вызовы автоматов",
-            "one": "13"
+            "content": "Разобрать маршруты схемы",
+            "one": "15"
         },
         "19": {
             "type": "case",
             "style": "",
-            "content": "hierarchy",
+            "content": "native",
             "one": "18",
             "two": "21"
         },
         "20": {
             "type": "action",
             "style": "",
-            "content": "Разобрать параллельные процессы",
-            "one": "13"
+            "content": "Разобрать вызовы автоматов",
+            "one": "15"
         },
         "21": {
             "type": "case",
             "style": "",
-            "content": "parallel",
+            "content": "hierarchy",
             "one": "20",
             "two": "23"
         },
         "22": {
             "type": "action",
             "style": "",
-            "content": "Разобрать композицию",
-            "one": "13"
+            "content": "Разобрать параллельные процессы",
+            "one": "15"
         },
         "23": {
             "type": "case",
             "style": "",
-            "content": "composition",
-            "one": "22"
+            "content": "parallel",
+            "one": "22",
+            "two": "25"
         },
         "24": {
-            "type": "select",
+            "type": "action",
             "style": "",
-            "content": "Управление",
+            "content": "Разобрать композицию",
             "one": "15"
         },
         "25": {
-            "type": "action",
+            "type": "case",
             "style": "",
-            "content": "Проверить границы записи",
+            "content": "composition",
             "one": "24"
         },
         "26": {
-            "type": "question",
+            "type": "select",
             "style": "",
-            "flag1": 1,
-            "content": "Есть внешние эффекты?",
-            "one": "25",
-            "two": "24"
+            "content": "Управление",
+            "one": "17"
         },
         "27": {
             "type": "action",
             "style": "",
-            "content": "Определить требования",
+            "content": "Проверить границы записи",
             "one": "26"
         },
         "28": {
-            "type": "case",
+            "type": "question",
             "style": "",
-            "content": "design",
+            "flag1": 1,
+            "content": "Есть внешние эффекты?",
             "one": "27",
-            "two": "30"
+            "two": "26"
         },
         "29": {
             "type": "action",
             "style": "",
-            "content": "Описать результат",
-            "one": "26"
+            "content": "Определить предметный контракт",
+            "one": "28"
         },
         "30": {
-            "type": "case",
+            "type": "question",
             "style": "",
-            "content": "feature",
+            "flag1": 1,
+            "content": "Нужен предметный контракт?",
             "one": "29",
-            "two": "32"
+            "two": "28"
         },
         "31": {
             "type": "action",
             "style": "",
-            "content": "Воспроизвести дефект",
-            "one": "26"
+            "content": "Определить требования",
+            "one": "30"
         },
         "32": {
             "type": "case",
             "style": "",
-            "content": "fix",
+            "content": "design",
             "one": "31",
             "two": "34"
         },
         "33": {
             "type": "action",
             "style": "",
-            "content": "Зафиксировать прежнее поведение",
-            "one": "26"
+            "content": "Описать результат",
+            "one": "30"
         },
         "34": {
             "type": "case",
             "style": "",
-            "content": "refactor",
+            "content": "feature",
             "one": "33",
             "two": "36"
         },
         "35": {
             "type": "action",
             "style": "",
-            "content": "Проверить утверждения",
-            "one": "26"
+            "content": "Воспроизвести дефект",
+            "one": "30"
         },
         "36": {
             "type": "case",
             "style": "",
-            "content": "review",
-            "one": "35"
+            "content": "fix",
+            "one": "35",
+            "two": "38"
         },
         "37": {
+            "type": "action",
+            "style": "",
+            "content": "Зафиксировать прежнее поведение",
+            "one": "30"
+        },
+        "38": {
+            "type": "case",
+            "style": "",
+            "content": "refactor",
+            "one": "37",
+            "two": "40"
+        },
+        "39": {
+            "type": "action",
+            "style": "",
+            "content": "Проверить утверждения",
+            "one": "30"
+        },
+        "40": {
+            "type": "case",
+            "style": "",
+            "content": "review",
+            "one": "39"
+        },
+        "41": {
             "type": "select",
             "style": "",
             "content": "Задача",
-            "one": "28"
+            "one": "32"
         },
-        "38": {
+        "42": {
             "type": "action",
             "style": "",
             "content": "Зафиксировать исходную версию",
-            "one": "37"
+            "one": "41"
         },
-        "39": {
+        "43": {
             "type": "branch",
             "style": "",
             "branchId": 0,
-            "one": "38"
+            "one": "42"
         }
     },
     "style": "",

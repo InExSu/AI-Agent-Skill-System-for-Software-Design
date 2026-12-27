@@ -3,10 +3,13 @@
     "task": ["design", "feature", "fix", "refactor", "review"],
     "model": ["plain", "native", "hierarchy", "parallel", "composition"],
     "effects": [false, true],
-    "ui": [false, true]
+    "ui": [false, true],
+    "spec_first": [false, true]
   },
   "rules": {
     "Задача": {"test": "$task"},
+    "Нужен предметный контракт?": {"test": ["or", "$spec_first", "$effects", ["eq", "$task", "design"], ["ne", "$model", "plain"]]},
+    "Контракт задан?": {"test": ["eq", ["count", "$events", "contract"], 1]},
     "Управление": {"test": "$model"},
     "Есть внешние эффекты?": {"test": "$effects"},
     "Важен интерфейс?": {"test": "$ui"},
@@ -18,6 +21,7 @@
     "Воспроизвести дефект": {"emit": "red"},
     "Зафиксировать прежнее поведение": {"emit": "preserve"},
     "Проверить утверждения": {"emit": "inspect"},
+    "Определить предметный контракт": {"emit": "contract"},
     "Проверить границы записи": {"emit": "effects"},
     "Определить границы функций": {"emit": "plain"},
     "Разобрать маршруты схемы": {"emit": "native"},
@@ -31,14 +35,21 @@
     "Проверить поведение": {"emit": "verify"},
     "Подготовить заключение": {"emit": "findings"},
     "Проверить интерфейс": {"emit": "ui"},
+    "Сопоставить с контрактом": {"emit": "conformance"},
     "Сверить результат": {"emit": "drift"}
   },
   "invariants": {
+    "Контракт предшествует работе с моделью": ["or", ["ne", ["len", "$events"], 3],
+      ["eq", ["ne", ["at", "$events", 2], "contract"],
+        ["and", ["ne", "$task", "design"], ["eq", "$model", "plain"], ["not", "$effects"], ["not", "$spec_first"]]]],
     "У исправления есть воспроизведение до изменения": ["or", ["ne", "$task", "fix"], ["eq", ["add", ["count", "$events", "edit"], ["count", "$events", "implement"]], 0], ["eq", ["count", "$events", "red"], 1]],
     "Генерация следует за правкой схемы": ["or", ["ne", "$event", "generate"], ["eq", ["count", "$events", "edit"], 1]],
     "Проверяется уже собранная программа": ["or", ["ne", "$event", "verify"], ["eq", ["count", "$events", "generate"], 1], ["eq", ["count", "$events", "implement"], 1]]
   },
   "post": {
+    "Каждый контракт сопоставлен один раз": ["and",
+      ["or", ["eq", ["count", "$events", "contract"], 0], ["eq", ["count", "$events", "contract"], 1]],
+      ["eq", ["count", "$events", "contract"], ["count", "$events", "conformance"]]],
     "Ровно один итог": ["eq", ["count", "$events", "drift"], 1],
     "Ревью и проектирование без реализации": ["if", ["or", ["eq", "$task", "design"], ["eq", "$task", "review"]], ["eq", ["add", ["count", "$events", "edit"], ["count", "$events", "implement"]], 0], ["eq", ["count", "$events", "verify"], 1]],
     "Учтены эффекты": ["eq", ["count", "$events", "effects"], ["if", "$effects", 1, 0]],

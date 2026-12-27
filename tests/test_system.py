@@ -19,7 +19,7 @@ def command(*args):
                           text=True, capture_output=True, cwd=ROOT / "tests", timeout=10)
 
 
-FIX = dict(task="fix", model="hierarchy", effects=True, ui=False)
+FIX = dict(task="fix", model="hierarchy", effects=True, ui=False, spec_first=False)
 
 
 class RouteTests(unittest.TestCase):
@@ -36,17 +36,17 @@ class RouteTests(unittest.TestCase):
     def test_exhaustive_model(self):
         report = design.machine().o_check()
         self.assertEqual("ok", report["status"], report.get("counterexample"))
-        self.assertEqual(100, report["runs"])
-        self.assertEqual({"covered": 18, "missing": [], "total": 18}, report["coverage"])
+        self.assertEqual(200, report["runs"])
+        self.assertEqual({"covered": 22, "missing": [], "total": 22}, report["coverage"])
 
     def test_requirements_across_all_routes(self):
         actions = read_json(SYSTEM / "actions.json")
         seen = set()
-        for task, model, effects, ui in itertools.product(
+        for task, model, effects, ui, spec_first in itertools.product(
                 ("design", "feature", "fix", "refactor", "review"),
                 ("plain", "native", "hierarchy", "parallel", "composition"),
-                (False, True), (False, True)):
-            case = dict(task=task, model=model, effects=effects, ui=ui)
+                (False, True), (False, True), (False, True)):
+            case = dict(task=task, model=model, effects=effects, ui=ui, spec_first=spec_first)
             with self.subTest(**case):
                 steps = design.plan(case)["steps"]
                 ids = [s["id"] for s in steps]
@@ -57,6 +57,18 @@ class RouteTests(unittest.TestCase):
                 self.assertEqual("effects" in ids, effects)
                 self.assertEqual("ui" in ids, ui)
                 self.assertEqual("red" in ids, task == "fix")
+                detailed = task == "design" or model != "plain" or effects or spec_first
+                self.assertEqual("contract" in ids, detailed)
+                self.assertEqual("conformance" in ids, detailed)
+                skill = "skills/spec-first-engineering/SKILL.md"
+                self.assertEqual(detailed or task == "feature", any(skill in s["read"] for s in steps))
+                if detailed:
+                    self.assertEqual("contract", ids[2])
+                    self.assertIn(skill, steps[2]["read"])
+                    self.assertEqual("conformance", ids[-2])
+                    self.assertLess(ids.index("contract"), ids.index(model))
+                    if effects:
+                        self.assertLess(ids.index("contract"), ids.index("effects"))
                 for step in steps:
                     self.assertTrue(step["expect"].strip())
                     self.assertTrue(all(x.startswith("skills/") for x in step["read"]))
@@ -79,6 +91,23 @@ class RouteTests(unittest.TestCase):
                         self.assertLess(ids.index("generate"), ids.index("verify"))
         self.assertEqual(set(actions), seen)
 
+    def test_escalate_only_when_needed(self):
+        args = ("plan", "fix", "--ui", "--json")
+        short = json.loads(command(*args).stdout)
+        self.assertEqual(["baseline", "red", "plain", "acceptance", "implement", "verify", "ui", "drift"],
+                         [s["id"] for s in short["steps"]])
+        detailed = json.loads(command(*args, "--spec-first").stdout)
+        self.assertEqual(["baseline", "red", "contract", "plain", "acceptance", "implement",
+                          "verify", "ui", "conformance", "drift"], [s["id"] for s in detailed["steps"]])
+
+    def test_mutation_removes_contract(self):
+        graph = read_json(SYSTEM / "route.drakon")
+        model = read_json(SYSTEM / "route.model.json")
+        model["rules"]["Нужен предметный контракт?"]["test"] = False
+        result = design.Interpreter(graph, model).o_run(FIX)
+        self.assertEqual("counterexample", result["status"])
+        self.assertEqual("Контракт предшествует работе с моделью", result["property"])
+
     def test_mutation_loses_reproduction(self):
         graph = read_json(SYSTEM / "route.drakon")
         model = read_json(SYSTEM / "route.model.json")
@@ -88,7 +117,7 @@ class RouteTests(unittest.TestCase):
         self.assertEqual("У исправления есть воспроизведение до изменения", result["property"])
 
     def test_bad_inputs_fail_closed(self):
-        for change in ({"model": "unknown"}, {"effects": 1}, {"ui": "false"}, {"extra": True}):
+        for change in ({"spec_first": 1}, {"model": "unknown"}, {"effects": 1}, {"ui": "false"}, {"extra": True}):
             with self.assertRaises(ValueError):
                 design.plan({**FIX, **change})
         self.assertEqual(2, command("plan", "fix", "--model", "typo").returncode)
@@ -113,6 +142,24 @@ class ReportTests(unittest.TestCase):
             path.write_text('{"input": {}, "input": {}}')
             self.assertEqual(2, command("check", path).returncode)
 
+    def test_legacy_input_cannot_skip_contract(self):
+        old = dict(task="fix", model="plain", effects=False, ui=False)
+        data = design.plan(old)
+        data["input"] = old
+        data["revision"] = "previous"
+        for step in data["steps"]:
+            step.update(status="passed", evidence="previous observation")
+        self.assertEqual([], design.check_report(data))
+        data["input"] = dict(old, spec_first=True)
+        with self.assertRaises(ValueError):
+            design.check_report(data)
+        deep = design.plan(dict(old, effects=True))
+        deep["input"] = dict(old, effects=True)
+        deep["revision"] = "previous"
+        deep["steps"] = [s for s in deep["steps"] if s["id"] not in ("contract","conformance")]
+        with self.assertRaises(ValueError):
+            design.check_report(deep)
+
     def test_partial_suite_and_changed_plans(self):
         data = design.plan(FIX)
         data["revision"] = "demo"
@@ -132,9 +179,25 @@ class ReportTests(unittest.TestCase):
 
 class CatalogTests(unittest.TestCase):
     def test_actual_catalog(self):
-        self.assertEqual(33, len(design.discover()))
+        self.assertEqual(34, len(design.discover()))
         self.assertEqual(catalog.render(), (ROOT / "docs/catalog.md").read_text(encoding="utf-8"))
         catalog.check_links()
+
+    def test_old_names_resolve_to_single_guides(self):
+        index = read_json(SYSTEM / "catalog.json")
+        aliases = index["groups"]["Совместимость"]
+        self.assertEqual(5, len(aliases))
+        self.assertFalse(set(aliases) & {name for action in read_json(SYSTEM / "actions.json").values()
+                                        for name in action["skills"]})
+        with tempfile.TemporaryDirectory() as tmp, redirect_stdout(io.StringIO()):
+            target = Path(tmp)
+            design.install(target, aliases, False)
+            design.install(target, aliases, False)
+            self.assertEqual(set(aliases) | {"software-design", "spec-first-engineering", "rwd-chain"},
+                             {p.name for p in target.iterdir()})
+            for name in aliases:
+                owner, = index["requires"][name]
+                self.assertIn("../" + owner + "/", (target / name / "SKILL.md").read_text())
 
     def test_invalid_header(self):
         with tempfile.TemporaryDirectory() as tmp:

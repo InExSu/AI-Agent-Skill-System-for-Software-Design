@@ -17,6 +17,12 @@ for visible behavior and `--effects` for external writes. The interpreter
 executes the [routing graph](../system/route.dsl) to plan work. No product
 commands run during planning.
 
+Use `--spec-first` for ambiguous requirements or a recurring bug in plain code.
+Design, diagram-based projects and external effects already select this path.
+Record a domain contract before changing behavior, then compare independent
+expectations and observations. For design work, compare the proposed checks
+with the requirements. [Previous names](migration.md) still work in a full checkout.
+
 Fill in the tested `revision` and each step's `status` and `evidence`.
 Run `python3 design.py check review.json --revision REVISION`.
 Exit 0 means the report is complete, 1 means unfinished, 2 means invalid.

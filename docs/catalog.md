@@ -2,7 +2,7 @@
 
 Начните с [выбора задачи](../skills/software-design/SKILL.md). Зависимости нужны для установки. Система открывает инструкции по мере работы.
 
-Всего навыков — 33. Обновление через `python3 catalog.py`.
+Основных и профильных навыков — 26. Расширений — 3. Прежних имён — 5.
 
 ## Вход
 
@@ -14,7 +14,7 @@
 
 | Навык | Когда использовать | Зависимости |
 |---|---|---|
-| [spec-driven-dev](../skills/spec-driven-dev/SKILL.md) | Сформулировать проверяемые требования, инварианты и ограничения для изменения поведения, внешней записи или интеграции. Для небольших правок используй критерий в тесте. Spec-driven development. | — |
+| [spec-first-engineering](../skills/spec-first-engineering/SKILL.md) | Проектировать и проверять поведение по требованиям, инвариантам и независимым примерам. Для сложных схем, внешних записей и повторяющихся ошибок. Spec-first engineering, spec-driven development. | — |
 | [state-machine-if-improves-understanding](../skills/state-machine-if-improves-understanding/SKILL.md) | Решить, когда нелинейные переходы, ожидание и повторы оправдывают конечный автомат Шалыто. State machine or simple function. | — |
 | [noosphere](../skills/noosphere/SKILL.md) | Назначить владельцев общего состояния ns и отделить его от локальных данных автоматов и чистых вычислений. Shared application state. | — |
 | [pure-functions](../skills/pure-functions/SKILL.md) | Отделить чистые вычисления JS/TS от состояния и эффектов. Применяй для расчётов и преобразований с явными аргументами. Pure functions. | — |
@@ -34,8 +34,7 @@
 |---|---|---|
 | [if-condition-refactor](../skills/if-condition-refactor/SKILL.md) | Извлечь повторяющиеся или сложные условия в предикаты с сохранением порядка вычисления. Refactor if and switch. | — |
 | [explicit-boolean-returns](../skills/explicit-boolean-returns/SKILL.md) | Устранить неоднозначность логического результата, кода выхода и предметного статуса. Use for predicates, shell exit codes and return conventions. | — |
-| [rwd-chain](../skills/rwd-chain/SKILL.md) | Последовательность шагов с общим отказом и профилированием. Для нелинейного управления сначала рассмотри автомат. RWD chain. | — |
-| [spaghetti-rwd](../skills/spaghetti-rwd/SKILL.md) | По явному запросу разложить монолитную процедуру на последовательные шаги RWD с общим контекстом. Refactor pipeline. | rwd-chain |
+| [rwd-chain](../skills/rwd-chain/SKILL.md) | Построить цепочку RWD или разделить монолитную процедуру на шаги с общим отказом. Профили PHP и JS. | — |
 | [hungarian-notation](../skills/hungarian-notation/SKILL.md) | Типовые префиксы только по просьбе или соглашению проекта. Сохраняй внешние ключи и протоколы. Hungarian notation. | — |
 | [constant-naming-convention](../skills/constant-naming-convention/SKILL.md) | Именовать константы со значением в имени только при явном соглашении проекта. Не переименовывай внешний API. Constant naming. | — |
 
@@ -56,13 +55,10 @@
 | [game-ui-probe](../skills/game-ui-probe/SKILL.md) | Проверить в браузере видимость, геометрию, камеру и ввод по наблюдаемым кадрам. Game and web UI testing. | — |
 | [casual-game-graphics](../skills/casual-game-graphics/SKILL.md) | Улучшить отклик, читаемость и визуальные эффекты казуальной браузерной игры. Casual game graphics. | — |
 
-## Постановка задачи и ревью
+## Независимое ревью
 
 | Навык | Когда использовать | Зависимости |
 |---|---|---|
-| [altitude-prompt](../skills/altitude-prompt/SKILL.md) | Заменить перечень поручений измеримым результатом и границами самостоятельной работы. Outcome prompt. | — |
-| [depth-prompt](../skills/depth-prompt/SKILL.md) | Сформулировать глубину проверки и критерий завершения важной задачи. Depth prompt. | — |
-| [range-prompt](../skills/range-prompt/SKILL.md) | Разделить обзор на пользовательские сценарии. Делегировать только при явном разрешении. Review by user journey. | — |
 | [elephant-goldfish-review](../skills/elephant-goldfish-review/SKILL.md) | Организовать независимое ревью плана без контекста автора, если разрешена работа с отдельным рецензентом. Fresh-context review. | — |
 | [gauntlet-loop](../skills/gauntlet-loop/SKILL.md) | Сравнивать результат с реальным эталоном при явном запросе на независимого критика и согласованном бюджете. Gauntlet loop. | — |
 
@@ -81,3 +77,13 @@
 | [orca-ade](../extensions/orca-ade/SKILL.md) | Работа в Orca ADE через CLI при явном выборе этой среды. Терминалы, worktree и согласованные задачи исполнителей. Orca workspace. | — |
 | [browser-background](../extensions/browser-background/SKILL.md) | Работа в фоновом окне только при использовании Orca computer. Не активируй для других браузерных инструментов. | orca-ade |
 | [mail-vpn-smtp](../extensions/mail-vpn-smtp/SKILL.md) | Разобрать сбой собственного почтового клиента при работающем VPN по настройкам и сообщениям клиента. Только для явно запрошенной поддержки почты. Thunderbird SMTP. | — |
+
+## Совместимость
+
+| Навык | Когда использовать | Зависимости |
+|---|---|---|
+| [spec-driven-dev](../skills/spec-driven-dev/SKILL.md) | Прежнее имя для шаблона спецификации и проверки связей требований с критериями приёмки. | spec-first-engineering |
+| [altitude-prompt](../skills/altitude-prompt/SKILL.md) | Прежнее имя для раздела «Цель задачи» в software-design. | software-design |
+| [depth-prompt](../skills/depth-prompt/SKILL.md) | Прежнее имя для раздела «Глубина проверки» в software-design. | software-design |
+| [range-prompt](../skills/range-prompt/SKILL.md) | Прежнее имя для раздела «Охват задачи» в software-design. | software-design |
+| [spaghetti-rwd](../skills/spaghetti-rwd/SKILL.md) | Прежнее имя для разбора монолитной процедуры по правилам rwd-chain. | rwd-chain |

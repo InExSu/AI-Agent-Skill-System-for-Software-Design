@@ -1,5 +1,10 @@
 # AI Agent Skill System for Software Design
 
+[v1.0.0-rc.1](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/releases/tag/v1.0.0-rc.1) is published as a prerelease.
+In VS Code, install [DRAKON Preview](https://github.com/InExSu/VSCode-DRAKON/releases/tag/v0.4.0), open [route.dsl](../system/route.dsl)
+and choose **Reopen Editor With… → DRAKON Preview** for railway and source views.
+Open [route.drakon](../system/route.drakon) for native geometry.
+
 Open [the entry skill](../skills/software-design/SKILL.md) or select a
 [specialist](catalog.md). The working instructions are primarily in Russian.
 The planner uses Python 3.11+ with no external packages. Run in the repository root.

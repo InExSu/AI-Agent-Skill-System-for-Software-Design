@@ -1,4 +1,9 @@
-# Кандидат версии 1.0 (не опубликован)
+# Предварительный выпуск 1.0
+
+[Версия v1.0.0-rc.1](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/releases/tag/v1.0.0-rc.1) опубликована 27 декабря 2026 года.
+Тег указывает на [коммит 591f937](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/commit/591f9370f8b2cb27bfd21b8c442886d6df54bc75).
+Для этой ревизии [проверка на main](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/actions/runs/52078615400) прошла.
+Кандидат содержит исходники на момент выпуска. Дальнейшие изменения в ветке разработки в тег не входят.
 
 Цель подготовки: простой spec-first маршрут, автоматное программирование
 Шалыто, ДРАКОН как источник порядка, общие контракты и передача работы
@@ -26,11 +31,11 @@
 | 1 | Интеграция checkpoint/resume, цель задачи, один снимок и проверка структуры | [PR №5](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/pull/5), [merge f91e5cf](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/commit/f91e5cf251a81afbcc3dae7a830be6f345cfb402), [автоматический CI](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/actions/runs/52077127252) |
 | 2 | Границы навыков и опциональная графика без смены старого пути | [PR №6](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/pull/6), [merge b57634e](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/commit/b57634e6e1d00ba4ad577545967c76920bb80257), [автоматический CI](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/actions/runs/52077508807) |
 | 3 | Устранение противоречий и сокращение основного контекста силуэта | [PR №7](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/pull/7), [merge dde6eac](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/commit/dde6eacaf16923924dec0ce01d61bfbdd6741e4a), [автоматический CI](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/actions/runs/52077892206) |
-| 4–6 | Контракт передачи, отпечаток инструкций, документация и ограничения | Изменения этого кандидата; статус автоматического CI проверяется на точной ревизии PR, не переносится с прошлых коммитов |
+| 4–6 | Контракт передачи, отпечаток инструкций, документация и ограничения | [PR №8](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/pull/8), [проверка коммита слияния](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/actions/runs/52078615400) |
 
-## Что известно, а что нет
+## Границы проверки на дату выпуска
 
-Ручные испытания, межагентные эксперименты и испытания на сторонних
+При подготовке RC ручные испытания, межагентные эксперименты и испытания на сторонних
 проектах не проводились по ограничению задания. Существующий CI и тесты
 сохранены; успешные перечисленные прогоны штатного CI подтверждают только
 его существующие сценарии на указанных ревизиях. Это не независимая
@@ -45,12 +50,8 @@
 Локальные примеры не доказывают пригодность произвольного проекта,
 внешнего сервиса, настоящего DrakonHub Desktop или среды агента.
 
-## Перед выпуском 1.0
+## Перед стабильным выпуском
 
-- Владелец решает, допустима ли публикация кандидата в пределах данного
-  статического анализа и штатного CI, либо нужны отдельные испытания.
-- Перед публикацией сверить точную ревизию, статус CI и список известных
-  ограничений. Не отмечать запрещённые проверки как пройденные.
-- При разрешении на испытания отдельно проверить ошибочные и граничные
-  сценарии checkpoint/resume на изолированной копии, не на рабочих данных.
-- Не выпускать тег, пакет или релиз автоматически.
+- Сверить точную ревизию, результаты проверок и открытые ограничения.
+- Проверить восстановление после прерывания на изолированной копии и описать границы эксперимента.
+- Публиковать стабильную версию только по отдельному решению владельца.

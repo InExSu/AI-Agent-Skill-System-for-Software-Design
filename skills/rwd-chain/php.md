@@ -225,6 +225,6 @@ function a_price_Command_Build(array $a_Item): array {
 
 ## Cross-references
 
-- **[noosphere](../noosphere/SKILL.md)** — the global state object `ns` that the chain operates on
+- **[state-design](../state-design/SKILL.md)** — владение общими полями `ns`
 - **[Разбор процедуры](refactor.md)** — перенос логики в шаги с сохранением поведения
 - **[pure-functions](../pure-functions/SKILL.md)** — отделяй расчёты от шагов с эффектами. В синхронном профиле проекта шаг меняет свои поля и не возвращает значение

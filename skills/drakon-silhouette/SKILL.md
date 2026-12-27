@@ -1,7 +1,7 @@
 ---
 name: drakon-silhouette
 license: MIT
-description: "Fast DRAKON silhouette from code: extract the finite control automaton (Shalyto automata programming) — control states and transitions — and drop the infinite set of computational states. Draw only the skeleton, not every line of code. Use when the user asks for a quick silhouette, «силуэт», «состояния управления», «машина состояний по коду», «не впихивай весь код в схему», or wants to see the control flow of a function, worker or protocol. Do NOT use for full detailed diagrams, mind maps, BPMN/UML, or when the real DrakonHub engine must be verified — that is the slower `drakonhub` skill."
+description: "Показать состояния управления и переходы по коду в виде силуэта ДРАКОН. Для детальных схем и проверки движка открой drakonhub. DRAKON silhouette, Shalyto."
 ---
 
 # DRAKON silhouette — быстро, только состояния управления

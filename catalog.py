@@ -3,7 +3,7 @@ import json
 import re
 import sys
 from pathlib import Path
-from design import ROOT, SYSTEM, discover, read_json, resolve
+from design import ROOT, SYSTEM, EXTRA_GROUPS, discover, read_json, resolve
 
 
 def description(path):
@@ -28,20 +28,33 @@ def render():
     if not set(index["requires"]) <= set(paths):
         raise ValueError("Unknown dependency owner")
     resolve(names, index, paths)
+    primary = {name for group, members in index["groups"].items()
+               if group not in EXTRA_GROUPS for name in members}
+    for key in index["groups"]["Совместимость"]:
+        owners = index["requires"].get(key, [])
+        if len(owners) != 1 or owners[0] not in primary:
+            raise ValueError(f"Expected a single core skill for {key}")
     legacy = len(index["groups"]["Совместимость"])
     extensions = len(index["groups"]["Окружение"])
     lines = ["# Каталог навыков", "",
              "Начните с [выбора задачи](../skills/software-design/SKILL.md). "
              "Зависимости нужны для установки. Система открывает инструкции по мере работы.",
-             "", f"Основных и профильных навыков — {len(names) - legacy - extensions}. "
+             "", f"Основных навыков — {len(primary)}. "
              f"Расширений — {extensions}. Прежних имён — {legacy}."]
     for group, members in index["groups"].items():
-        lines += ["", "## " + group, "", "| Навык | Когда использовать | Зависимости |", "|---|---|---|"]
+        if group in EXTRA_GROUPS:
+            lines += ["", "<details>", f"<summary>{group} ({len(members)})</summary>"]
+        else:
+            lines += ["", "## " + group]
+        lines += ["", "| Навык | Когда использовать | Зависимости |", "|---|---|---|"]
         for key in members:
             path = paths[key]
             text = description(path).replace("|", r"\|")
-            deps = ", ".join(index["requires"].get(key, [])) or "—"
+            deps = ", ".join(f"[{dep}](../{paths[dep].relative_to(ROOT).as_posix()})"
+                             for dep in index["requires"].get(key, [])) or "—"
             lines.append(f"| [{key}](../{path.relative_to(ROOT).as_posix()}) | {text} | {deps} |")
+        if group in EXTRA_GROUPS:
+            lines += ["", "</details>"]
     return "\n".join(lines) + "\n"
 
 

@@ -69,6 +69,13 @@ class PinnedInstall(unittest.TestCase):
         subprocess.run([sys.executable, self.snapshot / "design.py", "plan", "fix"],
                        check=True, capture_output=True, cwd=self.home)
 
+    def test_dsl_verification_leaves_snapshot_reusable(self):
+        self.install("--pin", self.a)
+        suite = self.snapshot / "skills/drakonhub/tests/test_dsl.py"
+        subprocess.run([sys.executable, suite, "VerifyCommandTest"], check=True,
+                       cwd=self.home, capture_output=True, timeout=20)
+        self.assertIn("unchanged: 1", self.install("--pin", self.a))
+
     def test_check_saved_task_after_source_update(self):
         self.install("--pin", self.a)
         flags = ["--goal", "Review receipt", "--revision", "product-build-7"]

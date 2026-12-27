@@ -21,6 +21,7 @@ import glob
 import io
 import os
 import sys
+import tempfile
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -205,18 +206,15 @@ class CalloutPlacementTest(unittest.TestCase):
 
 
 class VerifyCommandTest(unittest.TestCase):
-    def setUp(self):
-        self.tmp = os.path.join(ROOT, ".cache", "test_verify")
-        os.makedirs(self.tmp, exist_ok=True)
-
     def run_verify(self, text):
-        path = os.path.join(self.tmp, "src.dsl")
-        with open(path, "w", encoding="utf-8") as handle:
-            handle.write(text)
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out):
-            code = cmd_verify(path)
-        return code, out.getvalue()
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "src.dsl")
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write(text)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = cmd_verify(path)
+            return code, out.getvalue()
 
     def test_canonical_source_passes(self):
         code, message = self.run_verify(

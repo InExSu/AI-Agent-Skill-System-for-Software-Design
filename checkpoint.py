@@ -5,9 +5,40 @@ import os
 import tempfile
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent
+CONTEXT_FILES = (
+    "AGENTS.md", "design.py", "checkpoint.py", "evidence.py",
+    "system/route.dsl", "system/route.drakon", "system/route.model.json",
+    "system/actions.json", "system/requirements.md", "docs/policy.md",
+    "docs/evidence-contract.md", "skills/software-design/SKILL.md",
+)
 
-def plan_digest(report):
+
+def instruction_digest(report):
+    """Hash actual local instructions, not just names of the selected skills."""
+    paths = {ROOT / name for name in CONTEXT_FILES}
+    # Include all skill prose conservatively: linked specialist rules can affect
+    # an otherwise identical route. Ignore runtime caches and binary artifacts.
+    excluded = {".git", ".cache", ".venv", "node_modules", "__pycache__"}
+    for folder in ("skills", "extensions"):
+        for directory, dirs, names in os.walk(ROOT / folder):
+            dirs[:] = [name for name in dirs if name not in excluded]
+            paths.update(Path(directory) / name for name in names if name.endswith(".md"))
+    for step in report["steps"]:
+        paths.update(ROOT / name for name in step["read"])
+    records = {}
+    for path in sorted(paths):
+        actual = path.resolve(strict=True)
+        if not actual.is_relative_to(ROOT) or not actual.is_file():
+            raise ValueError("Instruction is unavailable or outside the system: " + str(path))
+        records[path.relative_to(ROOT).as_posix()] = hashlib.sha256(actual.read_bytes()).hexdigest()
+    return hashlib.sha256(json.dumps(records, sort_keys=True, ensure_ascii=False,
+                                     separators=(",", ":")).encode()).hexdigest()
+
+
+def plan_digest(report, rules_digest=None):
     plan = {"input": report["input"], "version": report["version"],
+            "instruction_digest": rules_digest if rules_digest is not None else instruction_digest(report),
             "steps": [{k: s[k] for k in ("id", "title", "read", "expect")}
                       for s in report["steps"]]}
     return hashlib.sha256(json.dumps(plan, sort_keys=True, ensure_ascii=False,
@@ -35,6 +66,12 @@ def save(path, report, blockers, *, expected_revision, check_report, evidence_ro
              "plan_digest": plan_digest(report), "report": report,
              "pending": pending, "blockers": blockers}
     path = Path(path)
+    if path.is_symlink():
+        raise ValueError("Checkpoint destination must not be a symbolic link")
+    if path.exists():
+        previous = load_state(path)
+        if any(previous[key] != state[key] for key in ("goal", "revision", "plan_digest")):
+            raise ValueError("Checkpoint belongs to another task, revision or plan; choose a new file")
     fd, temporary = tempfile.mkstemp(prefix=".checkpoint-", dir=path.parent)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as stream:
@@ -73,10 +110,14 @@ def validate_state(state):
         raise ValueError("Expected a report object")
 
 
-def resume(path, current_plan, *, expected_revision, check_report, evidence_root=None):
+def resume(path, current_plan, *, expected_revision, check_report, evidence_root=None, expected_goal=None):
     """Accept a path or a single already-parsed snapshot of the checkpoint."""
     state = path if isinstance(path, dict) else load_state(path)
     validate_state(state)
+    if expected_goal is not None:
+        validate_text(expected_goal, "expected goal")
+        if state["goal"] != expected_goal:
+            raise ValueError("Checkpoint goal changed; reconcile before resuming")
     validate_text(expected_revision, "expected revision")
     if state["revision"] != expected_revision:
         raise ValueError("Checkpoint revision changed; reconcile before resuming")
@@ -84,7 +125,8 @@ def resume(path, current_plan, *, expected_revision, check_report, evidence_root
     if report["revision"] != expected_revision:
         raise ValueError("Report revision changed; reconcile before resuming")
     pending = check_report(report, expected_revision, evidence_root)
-    if state["plan_digest"] != plan_digest(current_plan) or state["plan_digest"] != plan_digest(report):
+    rules_digest = instruction_digest(current_plan)
+    if state["plan_digest"] != plan_digest(current_plan, rules_digest) or state["plan_digest"] != plan_digest(report, rules_digest):
         raise ValueError("Plan changed; reconcile before resuming")
     if pending != state["pending"]:
         raise ValueError("Checkpoint progress mismatch")

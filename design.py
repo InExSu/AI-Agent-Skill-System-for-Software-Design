@@ -163,6 +163,7 @@ def main():
     s.add_argument("--blocker", action="append", default=[])
     u = commands.add_parser("resume", help="Validate checkpoint and emit remaining work")
     u.add_argument("checkpoint", type=Path)
+    u.add_argument("--goal", help="Reject a checkpoint belonging to another task goal")
     for command in (s, u):
         command.add_argument("--revision", required=True)
         command.add_argument("--evidence-root", type=Path)
@@ -191,7 +192,8 @@ def main():
         current = plan(state["report"]["input"])
         current["version"] = state["report"]["version"]
         result = resume_checkpoint(state, current, expected_revision=args.revision,
-                                   check_report=check_report, evidence_root=args.evidence_root)
+                                   check_report=check_report, evidence_root=args.evidence_root,
+                                   expected_goal=args.goal)
         print(json.dumps(result, ensure_ascii=False, indent=2))
     elif args.command == "check":
         report = read_json(args.report)

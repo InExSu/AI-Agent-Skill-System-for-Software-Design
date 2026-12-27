@@ -5,6 +5,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from evidence import validate as validate_evidence
 
 ROOT = Path(__file__).resolve().parent
 SYSTEM = ROOT / "system"
@@ -98,17 +99,19 @@ def plan(inputs):
     return dict(version=1, input=inputs, revision="", steps=steps)
 
 
-def check_report(report, revision=None):
+def check_report(report, revision=None, evidence_root=None):
     """Check completeness and plan drift. Never execute commands from evidence."""
     if not isinstance(report, dict):
         raise ValueError("Expected a report object")
     expected = plan(report.get("input"))
-    if report.keys() != expected.keys() or type(report["version"]) is not int or report["version"] != 1:
+    if report.keys() != expected.keys() or type(report["version"]) is not int or report["version"] not in (1, 2):
         raise ValueError("Unsupported report format")
     if not isinstance(report["revision"], str) or not report["revision"].strip():
         raise ValueError("Missing revision")
     if revision is not None and report["revision"] != revision:
         raise ValueError("Revision mismatch")
+    if report["version"] == 2 and (evidence_root is None or revision is None):
+        raise ValueError("v2 requires an evidence root and expected revision")
     steps = report["steps"]
     if not isinstance(steps, list) or len(steps) != len(expected["steps"]):
         raise ValueError("Step count mismatch")
@@ -120,10 +123,15 @@ def check_report(report, revision=None):
             raise ValueError(f"Plan drift at {wanted['id']}")
         if actual["status"] not in ("pending", "passed", "failed", "blocked"):
             raise ValueError(f"Invalid status at {wanted['id']}")
-        if not isinstance(actual["evidence"], str):
-            raise ValueError(f"Invalid evidence at {wanted['id']}")
-        if actual["status"] != "passed" or not actual["evidence"].strip():
+        if report["version"] == 1:
+            if not isinstance(actual["evidence"], str):
+                raise ValueError(f"Invalid evidence at {wanted['id']}")
+            if actual["status"] != "passed" or not actual["evidence"].strip():
+                pending.append(wanted["id"])
+        elif actual["status"] != "passed":
             pending.append(wanted["id"])
+        else:
+            validate_evidence(actual["evidence"], report["revision"], evidence_root)
     return pending
 
 
@@ -141,6 +149,8 @@ def main():
     p.add_argument("--json", action="store_true", help="Emit a blank evidence report")
     c = commands.add_parser("check", help="Validate a completed report without executing it")
     c.add_argument("report", type=Path)
+    p.add_argument("--evidence-v2", action="store_true", help="Emit structured evidence report with --json")
+    c.add_argument("--evidence-root", type=Path)
     c.add_argument("--revision", help="Require the exact revision identifier")
     i = commands.add_parser("install", help="Link selected skills without replacing files")
     i.add_argument("--target", required=True, type=Path)
@@ -156,13 +166,20 @@ def main():
             if args.all or group not in EXTRA_GROUPS:
                 print(group, "·", ", ".join(names))
     elif args.command == "check":
-        pending = check_report(read_json(args.report), args.revision)
+        report = read_json(args.report)
+        pending = check_report(report, args.revision, args.evidence_root)
         if pending:
             print("Incomplete:", ", ".join(pending), file=sys.stderr)
             return 1
-        print("Report complete. Evidence was not independently replayed.")
+        print("Report complete. " + ("Artifact integrity checked. " if report["version"] == 2 else "") + "Evidence was not independently replayed.")
     else:
         result = plan({k: getattr(args, k) for k in domains})
+        if args.evidence_v2:
+            if not args.json:
+                parser.error("--evidence-v2 requires --json")
+            result["version"] = 2
+            for step in result["steps"]:
+                step["evidence"] = None
         if args.json:
             print(json.dumps(result, ensure_ascii=False, indent=2))
         else:

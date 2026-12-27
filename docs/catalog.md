@@ -2,7 +2,7 @@
 
 Начните с [выбора задачи](../skills/software-design/SKILL.md). Зависимости нужны для установки. Система открывает инструкции по мере работы.
 
-Основных навыков — 20. Расширений — 3. Прежних имён — 15.
+Основных навыков — 19. Расширений — 4. Прежних имён — 15.
 
 ## Вход
 
@@ -50,7 +50,6 @@
 | Навык | Когда использовать | Зависимости |
 |---|---|---|
 | [game-ui-probe](../skills/game-ui-probe/SKILL.md) | Проверить в браузере видимость, геометрию, камеру и ввод по наблюдаемым кадрам. Game and web UI testing. | — |
-| [casual-game-graphics](../skills/casual-game-graphics/SKILL.md) | Улучшить отклик, читаемость и визуальные эффекты казуальной браузерной игры. Casual game graphics. | — |
 
 ## Работа агента
 
@@ -67,6 +66,15 @@
 | [orca-ade](../extensions/orca-ade/SKILL.md) | Работа в Orca ADE через CLI при явном выборе этой среды. Терминалы, worktree и согласованные задачи исполнителей. Orca workspace. | — |
 | [browser-background](../extensions/browser-background/SKILL.md) | Работа в фоновом окне только при использовании Orca computer. Не активируй для других браузерных инструментов. | [orca-ade](../extensions/orca-ade/SKILL.md) |
 | [mail-vpn-smtp](../extensions/mail-vpn-smtp/SKILL.md) | Разобрать сбой собственного почтового клиента при работающем VPN по настройкам и сообщениям клиента. Только для явно запрошенной поддержки почты. Thunderbird SMTP. | — |
+
+</details>
+
+<details>
+<summary>Предметные расширения (1)</summary>
+
+| Навык | Когда использовать | Зависимости |
+|---|---|---|
+| [casual-game-graphics](../skills/casual-game-graphics/SKILL.md) | Улучшить отклик, читаемость и визуальные эффекты казуальной браузерной игры. Casual game graphics. | — |
 
 </details>
 

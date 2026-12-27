@@ -4,17 +4,17 @@
 чем подтвердить результат. Порядок работы задаёт [исполняемая схема ДРАКОН](system/route.dsl).
 Планировщик работает локально на Python. Он не вызывает LLM и не изменяет проект.
 
-[Вход для агента](skills/software-design/SKILL.md) · [Каталог](docs/catalog.md) · [Пример заказа](docs/order.md) · [Переход с claude-skills](docs/migration.md) · [English](docs/english.md)
+[Вход для агента](skills/software-design/SKILL.md) · [Каталог](docs/catalog.md) · [Границы навыков](docs/skill-boundaries.md) · [Пример заказа](docs/order.md) · [Переход с claude-skills](docs/migration.md) · [English](docs/english.md)
 
 ## С чего начать
 
 Начните с одного навыка [software-design](skills/software-design/SKILL.md).
 Он выбирает порядок работы. Для точечного вопроса откройте нужный раздел
-[каталога](docs/catalog.md). В основном наборе 20 навыков, включая точку входа.
+[каталога](docs/catalog.md). В основном наборе 19 навыков, включая точку входа.
 
 ```sh
 python3 design.py list         # основные навыки
-python3 design.py list --all   # также 3 расширения и 15 прежних имён
+python3 design.py list --all   # также 4 расширения и 15 прежних имён
 ```
 
 Например, для смены удара [правила проектирования состояния](skills/state-design/example.md)
@@ -103,7 +103,8 @@ python3 design.py install --target "$HOME/.claude/skills" drakon-4-code tdd-bugf
 ```
 
 Здесь также подключится зависимость `drakonhub`. Установщик пропускает
-свои ссылки и отказывается заменять чужие. Модули [окружения](extensions/)
+свои ссылки и отказывается заменять чужие. Профили [окружения](extensions/) и
+[предметное расширение графики](skills/casual-game-graphics/SKILL.md)
 подключаются только по имени. Скрипты из каталогов навыков при установке не запускаются.
 
 ## Проверить отчёт

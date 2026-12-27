@@ -10,7 +10,7 @@ from checkpoint import save as save_checkpoint, resume as resume_checkpoint, loa
 
 ROOT = Path(__file__).resolve().parent
 SYSTEM = ROOT / "system"
-EXTRA_GROUPS = ("Окружение", "Совместимость")
+EXTRA_GROUPS = ("Окружение", "Предметные расширения", "Совместимость")
 sys.path.insert(0, str(ROOT / "skills/drakonhub/scripts"))
 from drakon_model import o_json_load as read_json
 from drakon_run import Interpreter

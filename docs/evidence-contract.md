@@ -46,10 +46,14 @@ report (full evidence report), pending and blockers. Completed step IDs
 derive from the validated report and pending list; they are returned by
 resume. The plan digest covers the input, report version, ordered step
 descriptors and local instruction fingerprint (routing sources, requirements,
-policy, report/checkpoint code, and skill Markdown files). It deliberately
+policy, report/checkpoint code, the skill catalog, and Markdown files under
+skills, extensions, and docs). It deliberately
 invalidates old checkpoints when authoritative rules change, including
 changes to currently unselected skills. It is not an authentication signature,
 a workspace snapshot, or an exhaustive fingerprint of tool binaries.
+When the fingerprint coverage itself changes, existing points from older
+versions must be opened with their original pinned planner, or reconciled
+and saved as new points. The report and checkpoint data formats are unchanged.
 
 The caller must establish the actual target project revision independently;
 the CLI does not inspect the target checkout. If the goal, revision or plan

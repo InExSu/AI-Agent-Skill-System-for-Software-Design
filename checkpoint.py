@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parent
 CONTEXT_FILES = (
     "AGENTS.md", "design.py", "checkpoint.py", "evidence.py", "pinning.py",
     "system/route.dsl", "system/route.drakon", "system/route.model.json",
-    "system/actions.json", "system/requirements.md", "docs/policy.md",
+    "system/actions.json", "system/catalog.json", "system/requirements.md", "docs/policy.md",
     "docs/evidence-contract.md", "skills/software-design/SKILL.md",
 )
 
@@ -17,10 +17,10 @@ CONTEXT_FILES = (
 def instruction_digest(report):
     """Hash actual local instructions, not just names of the selected skills."""
     paths = {ROOT / name for name in CONTEXT_FILES}
-    # Include all skill prose conservatively: linked specialist rules can affect
+    # Include specialist and shared rule prose conservatively: either can affect
     # an otherwise identical route. Ignore runtime caches and binary artifacts.
     excluded = {".git", ".cache", ".venv", "node_modules", "__pycache__"}
-    for folder in ("skills", "extensions"):
+    for folder in ("skills", "extensions", "docs"):
         for directory, dirs, names in os.walk(ROOT / folder):
             dirs[:] = [name for name in dirs if name not in excluded]
             paths.update(Path(directory) / name for name in names if name.endswith(".md"))

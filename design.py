@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 import pinning
 from evidence import validate as validate_evidence
-from checkpoint import save as save_checkpoint, resume as resume_checkpoint, validate_state
+from checkpoint import save as save_checkpoint, resume as resume_checkpoint, validate_state, export_report
 
 ROOT = Path(__file__).resolve().parent
 SYSTEM = ROOT / "system"
@@ -261,6 +261,7 @@ def main():
     s.add_argument("--blocker", action="append", default=[])
     u = commands.add_parser("resume", help="Validate checkpoint and emit remaining work")
     u.add_argument("checkpoint", type=Path)
+    u.add_argument("--report-out", type=Path, help="Extract a verified report to a new file, requires --goal")
     u.add_argument("--goal", help="Reject a checkpoint belonging to another task goal")
     for command in (s, u):
         command.add_argument("--revision", required=True)
@@ -287,7 +288,11 @@ def main():
                         evidence_root=args.evidence_root, goal=args.goal)
         print("Checkpoint saved.")
     elif args.command == "resume":
+        if args.report_out is not None and args.goal is None:
+            parser.error("--report-out requires --goal")
         result = restore(read_json(args.checkpoint), args.revision, args.evidence_root, args.goal)
+        if args.report_out is not None:
+            export_report(args.report_out, result["report"])
         print(json.dumps(result, ensure_ascii=False, indent=2))
     elif args.command == "next":
         result = next_step(read_json(args.source), args.revision, args.evidence_root, args.goal)

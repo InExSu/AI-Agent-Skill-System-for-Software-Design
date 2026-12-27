@@ -56,6 +56,11 @@ must not be a symbolic link, the source report, or an unrelated checkpoint.
 The save operation atomically replaces a file on one filesystem; one writer
 is assumed. It is not a transactional journal or durable multi-host lock.
 
+`resume --report-out FILE` requires an explicit goal. After validation it
+creates a new report file exclusively. Existing paths are never overwritten.
+The report omits the checkpoint's separate blockers. Consult the validated
+checkpoint before proceeding and restate unresolved blockers at each save.
+
 Before retrying any external operation, reconcile its observed effect by
 stable operation ID. Record unknown outcomes as blocked, with a reason and
 references. Resume only emits remaining work; it never replays operations.

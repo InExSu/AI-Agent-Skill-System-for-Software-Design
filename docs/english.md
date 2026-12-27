@@ -52,7 +52,7 @@ For the legacy v1 format this checks structure and completeness only. The [order
 shows a real, local execution with simulated effects. Full verification uses
 Node.js 24 and optionally PHP 8.3+ CLI with `proc_open`.
 
-For structured evidence v2 and handoff, see the [data contract](evidence-contract.md)
+For structured evidence v2 and resuming work, see the [data contract](evidence-contract.md)
 and [checkpoint/resume guide](handoff.md). The checkpoint binds the goal,
 revision, plan and instruction fingerprint; it never replays external actions.
 On plan, revision or goal changes reconcile evidence and use a new checkpoint.
@@ -62,3 +62,9 @@ Only run verification commands when the task permits them. See the
 To install, use `python3 design.py install --target "$HOME/.agents/skills" --dry-run`
 and then omit `--dry-run`. The default links only the entry skill. Keep the
 full checkout accessible. Add skill names to link specialists instead.
+
+After an interruption, use `next progress.json --goal "$GOAL" --revision "$REVISION" --evidence-root artifacts` with the same planner.
+Use `resume` with the same arguments and `--report-out recovered.json` to
+extract the report to a new file. Reconcile blockers before continuing and
+repeat unresolved blockers on save. The local interruption test uses a simulated
+journal and a single writer.

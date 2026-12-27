@@ -1,11 +1,10 @@
-# Подготовка версии 1.0
+# Версия 1.0.0
 
-Опубликован [предварительный выпуск v1.0.0-rc.1](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/releases/tag/v1.0.0-rc.1).
-После слияния [PR №10](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/pull/10) проверен
-[коммит 831a64d](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/commit/831a64d12b7ddba0ea64c2235aadc2c321cccd88).
-Для него доступны [исходники в ZIP](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/archive/831a64d12b7ddba0ea64c2235aadc2c321cccd88.zip)
-и [результаты GitHub Actions](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/actions/runs/52115572644).
-Стабильный выпуск требует отдельного решения владельца.
+[Релиз на GitHub](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/releases/tag/v1.0.0) · [Исходники в ZIP](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/archive/refs/tags/v1.0.0.zip) · [Установка](../README.md)
+
+Система помогает выбрать порядок работы, пройти маршрут ДРАКОН по шагам
+и вернуться к задаче после перерыва. В версии 1.0.0 можно закрепить инструкции
+на всю задачу и проверять открытые блокировки перед завершением.
 
 ## Что изменилось после RC
 
@@ -15,13 +14,16 @@
 - [PR №10](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/pull/10) сохраняет блокировки до явного снятия
   через `--resolve-blocker`. Итоговая команда `check` проверяет всю
   контрольную точку. Временный файл теста DSL вынесен за пределы установки.
+- [PR №11](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/pull/11) добавил `verify.py --pin`.
+  Команда проверяет выбранную версию во временном каталоге и повторяет
+  установку по тому же SHA.
 
-Для новой задачи из обновлённого клона можно [закрепить](pinning.md)
-именно проверенный коммит.
+## Установка и переход с RC
+
+В клоне версии 1.0.0 [закрепите инструкции](pinning.md) для новой задачи.
 
 ```sh
-ref=831a64d12b7ddba0ea64c2235aadc2c321cccd88
-python3 design.py install --pin "$ref" --target "$HOME/task-a/skills"
+python3 design.py install --pin v1.0.0 --target "$HOME/task-a/skills"
 ```
 
 Начатую задачу продолжайте на прежней версии. В версиях без `--resolve-blocker`
@@ -29,7 +31,20 @@ python3 design.py install --pin "$ref" --target "$HOME/task-a/skills"
 заново сверьте свидетельства и явно перенесите нерешённые блокировки
 в [новую контрольную точку](handoff.md).
 
-## Что проверено на 831a64d
+## Проверки перед выпуском
+
+Для [62fa51b](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/commit/62fa51b920bcbc76bbeacdabd2500c9d22e83347)
+после слияния PR №11 прошёл [CI с PHP](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/actions/runs/52117844033).
+Проверку стабильной версии можно повторить из клона с локальным тегом.
+Требуются Git, Python 3.11+, Node.js 24 и для прогона с PHP — PHP 8.3+ CLI
+с `proc_open`. Без PHP опустите флаг `--php`.
+
+```sh
+python3 verify.py --pin v1.0.0 --php
+```
+
+На [831a64d](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/commit/831a64d12b7ddba0ea64c2235aadc2c321cccd88)
+после PR №10 выполнены следующие проверки.
 
 | Проверка | Результат |
 |---|---|
@@ -38,14 +53,6 @@ python3 design.py install --pin "$ref" --target "$HOME/task-a/skills"
 | Сравнение с RC | Совпали 200 маршрутов и 400 шаблонов отчётов v1 и v2. Покрыты все 22 действия |
 | [Прерывание записи](../tests/test_recovery.py) | При остановке процесса перед заменой файла восстановлена предыдущая точка. В журнале имитации осталась одна запись ORDER-17 |
 | Локальный ZIP из Git | Все 275 файлов совпали с закреплённой копией. В [примере заказа](order.md) после восстановления четырёх шагов и снятия блокировки открыт пятый шаг `hierarchy`. Итоговая проверка восьми шагов прошла |
-
-В обновлённом клоне с поддержкой `verify.py --pin` повторите проверку
-изолированной установки. Команда появилась после 831a64d.
-Она запускает тесты указанного коммита. Без PHP опустите флаг `--php`. Команда ничего не публикует.
-
-```sh
-python3 verify.py --pin 831a64d12b7ddba0ea64c2235aadc2c321cccd88 --php
-```
 
 В локальном сценарии контрольную точку записывал один процесс.
 Внешние действия имитировались. Потеря питания, одновременная запись из разных процессов,

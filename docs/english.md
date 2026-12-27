@@ -1,8 +1,6 @@
 # AI Agent Skill System for Software Design
 
-[v1.0.0-rc.1](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/releases/tag/v1.0.0-rc.1) is published as a prerelease.
-[Commit 831a64d](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/commit/831a64d12b7ddba0ea64c2235aadc2c321cccd88)
-adds post-RC recovery and blocker handling. See the [verification record](release-1.0.md).
+**Stable release [v1.0.0](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/releases/tag/v1.0.0)** · [Download ZIP](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/archive/refs/tags/v1.0.0.zip) · [Release notes and checks](release-1.0.md)
 
 In VS Code, install [DRAKON Preview](https://github.com/InExSu/VSCode-DRAKON/releases/tag/v0.4.0), open [route.dsl](../system/route.dsl)
 and choose **Reopen Editor With… → DRAKON Preview** for railway and source views.
@@ -10,7 +8,7 @@ Open [route.drakon](../system/route.drakon) for native geometry.
 
 Open [the entry skill](../skills/software-design/SKILL.md) or select a
 [specialist](catalog.md). The working instructions are primarily in Russian.
-The planner uses Python 3.11+ with no external packages. Run in the repository root.
+The planner uses Python 3.11+ with no external packages. Run from the root of the clone or extracted ZIP.
 
 ```sh
 python3 design.py list
@@ -26,8 +24,9 @@ graphics profile) and 15 old names. Installing an old name links
 its core guide too. See the [migration table](migration.md).
 
 To [pin a task](pinning.md), run
-`python3 design.py install --target "$HOME/task-a/skills" --pin "$(git rev-parse HEAD)"`
-in an updated checkout. A trusted local tag also works.
+`python3 design.py install --target "$HOME/task-a/skills" --pin v1.0.0`
+from a Git checkout containing that tag. A full commit ID also works.
+For a ZIP installation use the extracted planner directly. Pinning needs Git.
 Use the printed planner path and a separate target for each version.
 The snapshot provides the commands of the selected revision.
 
@@ -45,8 +44,8 @@ with the requirements. [Previous names](migration.md) still work in a full check
 
 Use `next` on a fresh template or a validated report to display one unfinished
 step, its instructions and relevant references. The report is read-only.
-Use `--json` for machine-readable output. `next` and `install --pin` were added
-after the RC. For these commands pin the full commit containing them.
+Use `--json` for machine-readable output. Version 1.0.0 includes `next`,
+`install --pin` and `resume --report-out`.
 
 Fill in the tested `revision` and each step's `status` and `evidence`.
 Run `python3 design.py check review.json --revision REVISION`.
@@ -60,7 +59,7 @@ and [checkpoint/resume guide](handoff.md). The checkpoint binds the goal,
 revision, plan and instruction fingerprint; it never replays external actions.
 On plan, revision or goal changes reconcile evidence and use a new checkpoint.
 Only run verification commands when the task permits them. In an updated
-checkout, `python3 verify.py --pin "$(git rev-parse HEAD)"` runs the selected
+checkout with the tag, `python3 verify.py --pin v1.0.0` runs the selected
 commit's tests in a separate installation and repeats the installation.
 Use only trusted commits. Add `--php` for the PHP suite.
 

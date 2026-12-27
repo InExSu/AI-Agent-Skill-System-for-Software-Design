@@ -1,9 +1,6 @@
 # AI Agent Skill System for Software Design
 
-Опубликована [предварительная версия v1.0.0-rc.1](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/releases/tag/v1.0.0-rc.1).
-После RC в `main` добавлены закрепление версии и восстановление задачи.
-[Проверенный коммит 831a64d](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/commit/831a64d12b7ddba0ea64c2235aadc2c321cccd88)
-и [результаты проверки](docs/release-1.0.md) доступны отдельно от тега.
+**Стабильная версия [v1.0.0](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/releases/tag/v1.0.0)** · [Скачать ZIP](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/archive/refs/tags/v1.0.0.zip) · [Изменения и проверки](docs/release-1.0.md)
 
 Агент получает задачу, выбирает нужные навыки и для каждого шага указывает,
 чем подтвердить результат. Порядок работы задаёт [исполняемая схема ДРАКОН](system/route.dsl).
@@ -11,7 +8,7 @@
 действия целевого проекта. Установка ссылок и сохранение checkpoint выполняются
 только явными командами.
 
-[Вход для агента](skills/software-design/SKILL.md) · [Каталог](docs/catalog.md) · [Границы навыков](docs/skill-boundaries.md) · [Подготовка 1.0](docs/release-1.0.md) · [Пример заказа](docs/order.md) · [Переход с claude-skills](docs/migration.md) · [English](docs/english.md)
+[Вход для агента](skills/software-design/SKILL.md) · [Каталог](docs/catalog.md) · [Границы навыков](docs/skill-boundaries.md) · [Пример заказа](docs/order.md) · [Переход с claude-skills](docs/migration.md) · [English](docs/english.md)
 
 ## С чего начать
 
@@ -31,7 +28,8 @@ python3 design.py list --all   # также 4 расширения и 15 пре�
 
 ## Попробовать
 
-Из корня клона, Python 3.11+ и стандартная библиотека.
+Для планировщика достаточно Python 3.11+ и стандартной библиотеки.
+Распакуйте ZIP и откройте каталог с `design.py` или используйте клон Git.
 
 ```sh
 python3 design.py plan feature
@@ -103,18 +101,19 @@ python3 verify.py --quick
 
 ## Подключить к агенту
 
-Для длительной задачи [закрепите версию](docs/pinning.md). Из обновлённого
-клона системы выполните команду для отдельного каталога задачи.
+Для длительной задачи [закрепите версию](docs/pinning.md). Пример для
+нового клона и отдельного каталога задачи на macOS или Linux.
 
 ```sh
-python3 design.py install --target "$HOME/task-a/skills" --pin "$(git rev-parse HEAD)"
+git clone --branch v1.0.0 --single-branch https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design.git design-1.0
+cd design-1.0
+python3 design.py install --pin v1.0.0 --target "$HOME/task-a/skills"
 ```
 
-Подключите агенту этот каталог и используйте напечатанный путь к планировщику.
-Теперь обновление исходного клона не меняет инструкции задачи.
-Вместо полного SHA можно указать локальный тег, например `--pin v1.0.0-rc.1`.
-Такая копия содержит только команды своего выпуска. Примеры ниже рассчитаны
-на обновлённую версию.
+Подключите агенту каталог `$HOME/task-a/skills` и используйте напечатанный путь
+к планировщику. Обновление исходного клона не меняет инструкции задачи.
+Для `--pin` нужен Git. В распакованном ZIP откройте [AGENTS.md](AGENTS.md)
+и запускайте планировщик из этого же каталога.
 
 Если нужны **обновляемые ссылки**, дайте агенту путь к [AGENTS.md](AGENTS.md) или подключите точку входа
 в каталог, который читает ваша среда. Пример для macOS и Linux.
@@ -193,7 +192,7 @@ python3 verify.py --php     # дополнительно PHP 8.3+ CLI с proc_op
 ```
 
 Для проверки [конкретной версии](CONTRIBUTING.md) в отдельной копии используйте
-`python3 verify.py --pin "$(git rev-parse HEAD)"`. Команда запускает код
+`python3 verify.py --pin v1.0.0` из клона с этим тегом. Команда запускает код
 выбранного коммита и проверяет повторную установку. Используйте доверенный
 коммит. Визуальный прогон в DrakonHub Desktop остаётся отдельным шагом.
 

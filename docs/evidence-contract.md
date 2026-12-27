@@ -27,6 +27,15 @@ A matching digest proves integrity of the referenced bytes, not provenance,
 coverage, independence or actual execution. No command from evidence is run.
 Keep declared, integrity-checked and independently verified results distinct.
 
+## Next step
+
+`next` uses the same validation as `check` for populated reports. It also accepts
+an unchanged, blank plan template without an expected revision. This exception
+does not apply to `check`, `checkpoint` or `resume`. For a checkpoint, `next`
+requires both the expected goal and revision and validates it as for `resume`.
+Checkpoint blockers take precedence over any remaining step or completion.
+References in `guides` come from the action registry and do not add plan steps.
+
 ## Checkpoint
 
 The checkpoint v2 object contains version, goal, revision, plan_digest,

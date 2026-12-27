@@ -13,6 +13,7 @@ The planner uses Python 3.11+ with no external packages. Run in the repository r
 python3 design.py list
 python3 design.py plan fix --model hierarchy --effects
 python3 design.py plan review --model parallel --json > review.json
+python3 design.py next review.json
 python3 verify.py --quick
 ```
 
@@ -38,6 +39,11 @@ Design, diagram-based projects and external effects already select this path.
 Record a domain contract before changing behavior, then compare independent
 expectations and observations. For design work, compare the proposed checks
 with the requirements. [Previous names](migration.md) still work in a full checkout.
+
+Use `next` on a fresh template or a validated report to display one unfinished
+step, its instructions and relevant references. The report is read-only.
+Use `--json` for machine-readable output. `next` and `install --pin` were added
+after the RC. For these commands pin the full commit containing them.
 
 Fill in the tested `revision` and each step's `status` and `evidence`.
 Run `python3 design.py check review.json --revision REVISION`.

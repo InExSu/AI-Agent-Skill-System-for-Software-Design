@@ -98,14 +98,15 @@ def plan(inputs):
     return dict(version=1, input=inputs, revision="", steps=steps)
 
 
-def check_report(report, revision=None):
+def check_report(report, revision=None, *, allow_template=False):
     """Check completeness and plan drift. Never execute commands from evidence."""
     if not isinstance(report, dict):
         raise ValueError("Expected a report object")
     expected = plan(report.get("input"))
     if report.keys() != expected.keys() or type(report["version"]) is not int or report["version"] != 1:
         raise ValueError("Unsupported report format")
-    if not isinstance(report["revision"], str) or not report["revision"].strip():
+    fresh = allow_template and revision is None and report["revision"] == "" and report["steps"] == expected["steps"]
+    if not fresh and (not isinstance(report["revision"], str) or not report["revision"].strip()):
         raise ValueError("Missing revision")
     if revision is not None and report["revision"] != revision:
         raise ValueError("Revision mismatch")
@@ -127,6 +128,38 @@ def check_report(report, revision=None):
     return pending
 
 
+def next_step(report, revision=None):
+    """Project the first unfinished action of a fully validated plan."""
+    pending = check_report(report, revision, allow_template=True)
+    total = len(report["steps"])
+    if not pending:
+        return dict(state="complete", total=total)
+    position, step = next((i, s) for i, s in enumerate(report["steps"], 1) if s["id"] == pending[0])
+    action = read_json(SYSTEM / "actions.json")[step["id"]]
+    state = "missing-evidence" if step["status"] == "passed" else step["status"]
+    return dict(state=state, position=position, total=total, id=step["id"], title=step["title"],
+                read=step["read"], guides=action.get("guides", []), expect=step["expect"])
+
+
+def print_next(result):
+    if result["state"] == "complete":
+        print("Отчёт заполнен. Проверки повторно не запускались.")
+        return
+    print(f'{result["position"]}/{result["total"]}. {result["title"]} [{result["id"]}]')
+    print(result["expect"])
+    for path in result["read"]:
+        print("→", path)
+    for path in result["guides"]:
+        print("Справка по шагу →", path)
+    notice = {
+        "blocked": "Шаг заблокирован. Уточните, что мешает его выполнить.",
+        "failed": "Проверка упала. Разберите сбой и повторите проверку.",
+        "missing-evidence": "У шага со статусом passed нет подтверждения.",
+    }
+    if result["state"] in notice:
+        print(notice[result["state"]])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -140,8 +173,11 @@ def main():
                    help="Request contract and conformance steps even for a local change")
     p.add_argument("--json", action="store_true", help="Emit a blank evidence report")
     c = commands.add_parser("check", help="Validate a completed report without executing it")
-    c.add_argument("report", type=Path)
-    c.add_argument("--revision", help="Require the exact revision identifier")
+    n = commands.add_parser("next", help="Show the first unfinished step and its references")
+    n.add_argument("--json", action="store_true")
+    for command in (c, n):
+        command.add_argument("report", type=Path)
+        command.add_argument("--revision", help="Require the exact revision identifier")
     i = commands.add_parser("install", help="Link selected skills without replacing files")
     i.add_argument("--target", required=True, type=Path)
     i.add_argument("--dry-run", action="store_true")
@@ -155,6 +191,13 @@ def main():
         for group, names in read_json(SYSTEM / "catalog.json")["groups"].items():
             if args.all or group not in EXTRA_GROUPS:
                 print(group, "·", ", ".join(names))
+    elif args.command == "next":
+        result = next_step(read_json(args.report), args.revision)
+        if args.json:
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        else:
+            print_next(result)
+        return 0 if result["state"] in ("pending", "complete") else 1
     elif args.command == "check":
         pending = check_report(read_json(args.report), args.revision)
         if pending:

@@ -73,8 +73,11 @@ def machine():
 def plan(inputs):
     engine = machine()
     domains = engine.o_model["domains"]
+    # Four-field requests and reports predate the explicit opt-in.
+    if isinstance(inputs, dict) and "spec_first" not in inputs:
+        inputs = dict(inputs, spec_first=False)
     if not isinstance(inputs, dict) or inputs.keys() != domains.keys():
-        raise ValueError("Expected task, model, effects and ui")
+        raise ValueError("Expected task, model, effects, ui and optional spec_first")
     for name, options in domains.items():
         value = inputs[name]
         if type(value) is not type(options[0]) or value not in options:
@@ -96,6 +99,8 @@ def plan(inputs):
 
 def check_report(report, revision=None):
     """Check completeness and plan drift. Never execute commands from evidence."""
+    if not isinstance(report, dict):
+        raise ValueError("Expected a report object")
     expected = plan(report.get("input"))
     if report.keys() != expected.keys() or type(report["version"]) is not int or report["version"] != 1:
         raise ValueError("Unsupported report format")
@@ -130,6 +135,8 @@ def main():
     p.add_argument("--model", choices=domains["model"], default="plain")
     p.add_argument("--effects", action="store_true")
     p.add_argument("--ui", action="store_true")
+    p.add_argument("--spec-first", action="store_true",
+                   help="Request contract and conformance steps even for a local change")
     p.add_argument("--json", action="store_true", help="Emit a blank evidence report")
     c = commands.add_parser("check", help="Validate a completed report without executing it")
     c.add_argument("report", type=Path)

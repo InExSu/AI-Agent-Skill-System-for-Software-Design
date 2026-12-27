@@ -28,10 +28,13 @@ def render():
     if not set(index["requires"]) <= set(paths):
         raise ValueError("Unknown dependency owner")
     resolve(names, index, paths)
+    legacy = len(index["groups"]["Совместимость"])
+    extensions = len(index["groups"]["Окружение"])
     lines = ["# Каталог навыков", "",
              "Начните с [выбора задачи](../skills/software-design/SKILL.md). "
              "Зависимости нужны для установки. Система открывает инструкции по мере работы.",
-             "", "Всего навыков — " + str(len(names)) + ". Обновление через `python3 catalog.py`."]
+             "", f"Основных и профильных навыков — {len(names) - legacy - extensions}. "
+             f"Расширений — {extensions}. Прежних имён — {legacy}."]
     for group, members in index["groups"].items():
         lines += ["", "## " + group, "", "| Навык | Когда использовать | Зависимости |", "|---|---|---|"]
         for key in members:

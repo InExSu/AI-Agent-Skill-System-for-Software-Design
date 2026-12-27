@@ -71,7 +71,7 @@ def php_example(tmp):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--quick", action="store_true", help="Only system, catalog and routes")
+    parser.add_argument("--quick", action="store_true", help="System, routes, catalog and specification checks")
     parser.add_argument("--php", action="store_true", help="Also require PHP 8.3+ CLI")
     args = parser.parse_args()
     if args.quick and args.php:
@@ -79,6 +79,8 @@ def main():
     os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
     os.environ["DRAKONHUB_DIR"] = str(HUB)
     run(PY, "-m", "unittest", "discover", "-s", "tests")
+    run(PY, SKILLS / "spec-first-engineering/scripts/check_demo_model.py")
+    run(PY, SKILLS / "spec-first-engineering/scripts/trace_audit.py", ROOT / "docs/order.md")
     run(PY, HUB/"scripts/drakon_run.py", "check", "system/route.drakon", "system/route.model.json", "--json")
     if args.quick:
         print("OK quick checks only")

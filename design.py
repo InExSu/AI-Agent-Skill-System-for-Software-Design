@@ -6,6 +6,7 @@ import re
 import sys
 from pathlib import Path
 from evidence import validate as validate_evidence
+from checkpoint import save as save_checkpoint, resume as resume_checkpoint
 
 ROOT = Path(__file__).resolve().parent
 SYSTEM = ROOT / "system"
@@ -152,6 +153,15 @@ def main():
     p.add_argument("--evidence-v2", action="store_true", help="Emit structured evidence report with --json")
     c.add_argument("--evidence-root", type=Path)
     c.add_argument("--revision", help="Require the exact revision identifier")
+    s = commands.add_parser("checkpoint", help="Save progress atomically")
+    s.add_argument("report", type=Path)
+    s.add_argument("destination", type=Path)
+    s.add_argument("--blocker", action="append", default=[])
+    u = commands.add_parser("resume", help="Validate checkpoint and emit remaining work")
+    u.add_argument("checkpoint", type=Path)
+    for command in (s, u):
+        command.add_argument("--revision", required=True)
+        command.add_argument("--evidence-root", type=Path)
     i = commands.add_parser("install", help="Link selected skills without replacing files")
     i.add_argument("--target", required=True, type=Path)
     i.add_argument("--dry-run", action="store_true")
@@ -165,6 +175,18 @@ def main():
         for group, names in read_json(SYSTEM / "catalog.json")["groups"].items():
             if args.all or group not in EXTRA_GROUPS:
                 print(group, "·", ", ".join(names))
+    elif args.command == "checkpoint":
+        save_checkpoint(args.destination, read_json(args.report), args.blocker,
+                        expected_revision=args.revision, check_report=check_report,
+                        evidence_root=args.evidence_root)
+        print("Checkpoint saved.")
+    elif args.command == "resume":
+        state = read_json(args.checkpoint)
+        current = plan(state["report"]["input"])
+        current["version"] = state["report"]["version"]
+        result = resume_checkpoint(args.checkpoint, current, expected_revision=args.revision,
+                                   check_report=check_report, evidence_root=args.evidence_root)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
     elif args.command == "check":
         report = read_json(args.report)
         pending = check_report(report, args.revision, args.evidence_root)

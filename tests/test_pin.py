@@ -43,6 +43,44 @@ class PinnedInstall(unittest.TestCase):
         self.assertNotIn("Traceback", result.stderr)
         return result.stdout
 
+    def test_verify_pinned_revision_and_reject_modified_copy(self):
+        verifier = self.repo / "verify.py"
+
+        def candidate(script):
+            verifier.write_text(script)
+            self.git("commit", "-qam", "fixture verifier")
+            commit = self.git("rev-parse", "HEAD")
+            shutil.copy(ROOT / "verify.py", verifier)
+            return commit
+
+        def verify(*args, expected=0):
+            result = subprocess.run([sys.executable, verifier, *args], cwd=self.home,
+                                    capture_output=True, text=True, timeout=20)
+            self.assertEqual(expected, result.returncode, result.stdout + result.stderr)
+            self.assertNotIn("Traceback", result.stderr)
+            return result
+
+        good = candidate("""from pathlib import Path
+import sys
+print("fixture", Path(".design-commit").read_text().strip(), *sys.argv[1:])
+""")
+        self.git("tag", "-a", "selected", "-m", "test selected revision")
+        dirtied = candidate("from pathlib import Path\nPath('extra.dsl').write_text('leftover')")
+        failed = candidate("raise SystemExit(7)")
+        unlinked = candidate("from pathlib import Path\nPath('../skills/software-design').unlink()")
+
+        result = verify("--pin", "selected", "--quick")
+        self.assertIn("fixture " + good + " --quick", result.stdout)
+        self.assertIn("unchanged: 1", result.stdout)
+        self.assertIn("fixture " + good + " --php", verify("--pin", good, "--php").stdout)
+        self.assertIn("modified snapshot", verify("--pin", dirtied, expected=1).stderr)
+        verify("--pin", failed, expected=1)
+        verify("--pin", unlinked, expected=1)
+        verify("--pin", "HEAD", expected=1)
+        verify("--pin", good, "--quick", "--php", expected=2)
+        self.assertFalse(self.target.exists())
+        self.assertFalse((self.repo / "extra.dsl").exists())
+
     def test_update_does_not_move_links_or_mix_versions(self):
         self.assertIn(self.a, self.install("--pin", "rc", "--dry-run"))
         self.assertFalse(self.target.parent.exists())

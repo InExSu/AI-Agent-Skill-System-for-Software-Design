@@ -1,8 +1,9 @@
 # AI Agent Skill System for Software Design
 
 Опубликована [предварительная версия v1.0.0-rc.1](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/releases/tag/v1.0.0-rc.1).
-Состав и границы проверки описаны [в заметках к выпуску](docs/release-1.0.md).
-Ветка `main` развивается отдельно от тега.
+После RC в `main` добавлены закрепление версии и восстановление задачи.
+[Проверенный коммит 831a64d](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/commit/831a64d12b7ddba0ea64c2235aadc2c321cccd88)
+и [результаты проверки](docs/release-1.0.md) доступны отдельно от тега.
 
 Агент получает задачу, выбирает нужные навыки и для каждого шага указывает,
 чем подтвердить результат. Порядок работы задаёт [исполняемая схема ДРАКОН](system/route.dsl).
@@ -10,7 +11,7 @@
 действия целевого проекта. Установка ссылок и сохранение checkpoint выполняются
 только явными командами.
 
-[Вход для агента](skills/software-design/SKILL.md) · [Каталог](docs/catalog.md) · [Границы навыков](docs/skill-boundaries.md) · [Кандидат 1.0](docs/release-1.0.md) · [Пример заказа](docs/order.md) · [Переход с claude-skills](docs/migration.md) · [English](docs/english.md)
+[Вход для агента](skills/software-design/SKILL.md) · [Каталог](docs/catalog.md) · [Границы навыков](docs/skill-boundaries.md) · [Подготовка 1.0](docs/release-1.0.md) · [Пример заказа](docs/order.md) · [Переход с claude-skills](docs/migration.md) · [English](docs/english.md)
 
 ## С чего начать
 
@@ -191,7 +192,9 @@ python3 verify.py           # дополнительно Node.js 24, интер�
 python3 verify.py --php     # дополнительно PHP 8.3+ CLI с proc_open
 ```
 
-Предусмотренные проверки выполняются без сетевых сервисов. Визуальный прогон в DrakonHub Desktop
-остаётся отдельным шагом. [Как развивать систему](CONTRIBUTING.md).
+Для проверки [конкретной версии](CONTRIBUTING.md) в отдельной копии используйте
+`python3 verify.py --pin "$(git rev-parse HEAD)"`. Команда запускает код
+выбранного коммита и проверяет повторную установку. Используйте доверенный
+коммит. Визуальный прогон в DrakonHub Desktop остаётся отдельным шагом.
 
 Лицензия [MIT](LICENSE). Сохранены [условия и авторство исходного набора](docs/LICENSE.upstream).

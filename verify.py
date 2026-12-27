@@ -70,14 +70,41 @@ def php_example(tmp):
         run("php", *cmd, cwd=demo)
 
 
+def verify_pinned(ref, flags):
+    """Run the selected version's own verifier, then check the installation again."""
+    from design import install
+    from pinning import snapshot_path
+
+    with TemporaryDirectory() as directory:
+        target = Path(directory) / "skills"
+        entry = "software-design"
+        install(target, [entry], dry_run=False, pin=ref)
+        snapshot = snapshot_path(target)
+        commit = (snapshot / ".design-commit").read_text().strip()
+        print("Checking pinned revision", commit, *flags, flush=True)
+        subprocess.run([PY, "verify.py", *flags], cwd=snapshot, check=True)
+
+        # Reinstallation alone could recreate a deleted link and hide a regression.
+        link = target / entry
+        if not link.is_symlink() or link.resolve(strict=True) != snapshot / "skills" / entry:
+            raise ValueError("Verification changed the entry link")
+        install(target, [entry], dry_run=False, pin=commit)
+        print("OK pinned revision", commit, *flags)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--quick", action="store_true", help="System, routes, catalog and specification checks")
     parser.add_argument("--php", action="store_true", help="Also require PHP 8.3+ CLI")
+    parser.add_argument("--pin", metavar="TAG_OR_SHA",
+                        help="Install and run a trusted local revision in a temporary directory")
     args = parser.parse_args()
     if args.quick and args.php:
         parser.error("--php requires the full run")
     os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
+    if args.pin is not None:
+        flags = ["--quick"] if args.quick else ["--php"] if args.php else []
+        return verify_pinned(args.pin, flags)
     os.environ["DRAKONHUB_DIR"] = str(HUB)
     run(PY, "-m", "unittest", "discover", "-s", "tests")
     run(PY, SKILLS / "spec-first-engineering/scripts/check_demo_model.py")

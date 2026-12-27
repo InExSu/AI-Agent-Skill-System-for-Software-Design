@@ -23,8 +23,8 @@ graphics profile) and 15 old names. Installing an old name links
 its core guide too. See the [migration table](migration.md).
 
 To [pin a task](pinning.md), run
-`python3 design.py install --target "$HOME/task-a/skills" --pin v1.0.0-rc.1`
-in an updated checkout with the local tag. A full commit ID also works.
+`python3 design.py install --target "$HOME/task-a/skills" --pin "$(git rev-parse HEAD)"`
+in an updated checkout. A trusted local tag also works.
 Use the printed planner path and a separate target for each version.
 The snapshot provides the commands of the selected revision.
 
@@ -65,6 +65,10 @@ full checkout accessible. Add skill names to link specialists instead.
 
 After an interruption, use `next progress.json --goal "$GOAL" --revision "$REVISION" --evidence-root artifacts` with the same planner.
 Use `resume` with the same arguments and `--report-out recovered.json` to
-extract the report to a new file. Reconcile blockers before continuing and
-repeat unresolved blockers on save. The local interruption test uses a simulated
-journal and a single writer.
+extract the report to a new file. Saving to the same checkpoint retains
+unresolved blockers. Add a new one with `--blocker`. After reconciliation,
+use `--resolve-blocker` with its exact saved description. Older releases
+without that flag require restating every open blocker on each save.
+For the final check, use `check progress.json` with the same goal, revision
+and evidence root. A standalone report cannot see unresolved blockers.
+The local interruption test uses a simulated journal and a single writer.

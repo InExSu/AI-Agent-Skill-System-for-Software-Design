@@ -176,22 +176,28 @@ def restore(state, revision, evidence_root, goal):
                              expected_goal=goal)
 
 
-def next_step(data, revision=None, evidence_root=None, goal=None):
-    """Select one existing plan step without replaying evidence or executing actions."""
+def validated_progress(data, revision, evidence_root, goal, *, allow_template=False):
+    """Use the same identity, evidence and blocker checks for next and check."""
     if isinstance(data, dict) and "report" in data:
         if goal is None or revision is None:
             raise ValueError("Checkpoint requires --goal and --revision")
-        result = restore(data, revision, evidence_root, goal)
-        if result["blockers"]:
-            return dict(state="blocked", blockers=result["blockers"],
-                        external_effects=result["external_effects"], total=len(result["report"]["steps"]))
-        step = describe_step(result["report"], result["pending"])
-        step["external_effects"] = result["external_effects"]
-        return step
+        return restore(data, revision, evidence_root, goal)
     if goal is not None:
         raise ValueError("--goal requires a checkpoint")
-    pending = check_report(data, revision, evidence_root, allow_template=True)
-    return describe_step(data, pending)
+    pending = check_report(data, revision, evidence_root, allow_template=allow_template)
+    return dict(report=data, pending=pending, blockers=[])
+
+
+def next_step(data, revision=None, evidence_root=None, goal=None):
+    """Select one existing plan step without replaying evidence or executing actions."""
+    result = validated_progress(data, revision, evidence_root, goal, allow_template=True)
+    if result["blockers"]:
+        return dict(state="blocked", blockers=result["blockers"],
+                    external_effects=result["external_effects"], total=len(result["report"]["steps"]))
+    step = describe_step(result["report"], result["pending"])
+    if "external_effects" in result:
+        step["external_effects"] = result["external_effects"]
+    return step
 
 
 def describe_step(report, pending):
@@ -243,22 +249,22 @@ def main():
     p.add_argument("--spec-first", action="store_true",
                    help="Request contract and conformance steps even for a local change")
     p.add_argument("--json", action="store_true", help="Emit a blank evidence report")
-    n = commands.add_parser("next", help="Show the first unfinished step of a report or checkpoint")
-    n.add_argument("source", type=Path)
-    n.add_argument("--json", action="store_true")
-    n.add_argument("--goal", help="Required for checkpoints")
-    n.add_argument("--revision", help="Required for checkpoints and populated v2 reports")
-    n.add_argument("--evidence-root", type=Path)
-    c = commands.add_parser("check", help="Validate a completed report without executing it")
-    c.add_argument("report", type=Path)
     p.add_argument("--evidence-v2", action="store_true", help="Emit structured evidence report with --json")
-    c.add_argument("--evidence-root", type=Path)
-    c.add_argument("--revision", help="Require the exact revision identifier")
+    n = commands.add_parser("next", help="Show the first unfinished step of a report or checkpoint")
+    n.add_argument("--json", action="store_true")
+    c = commands.add_parser("check", help="Check completion of a report or checkpoint without replay")
+    for command in (n, c):
+        command.add_argument("source", type=Path)
+        command.add_argument("--goal", help="Required for checkpoints")
+        command.add_argument("--revision", help="Required for checkpoints and populated v2 reports")
+        command.add_argument("--evidence-root", type=Path)
     s = commands.add_parser("checkpoint", help="Save progress atomically")
     s.add_argument("report", type=Path)
     s.add_argument("destination", type=Path)
     s.add_argument("--goal", required=True, help="Specific task goal, not a status or route type")
-    s.add_argument("--blocker", action="append", default=[])
+    s.add_argument("--blocker", action="append", default=[], help="Add a blocker, keeping unresolved ones")
+    s.add_argument("--resolve-blocker", action="append", default=[], metavar="TEXT",
+                   help="Resolve a saved blocker by exact description after checking the outcome")
     u = commands.add_parser("resume", help="Validate checkpoint and emit remaining work")
     u.add_argument("checkpoint", type=Path)
     u.add_argument("--report-out", type=Path, help="Extract a verified report to a new file, requires --goal")
@@ -283,10 +289,13 @@ def main():
     elif args.command == "checkpoint":
         if args.report.resolve() == args.destination.resolve():
             raise ValueError("Checkpoint must not overwrite report")
-        save_checkpoint(args.destination, read_json(args.report), args.blocker,
-                        expected_revision=args.revision, check_report=check_report,
-                        evidence_root=args.evidence_root, goal=args.goal)
+        blockers = save_checkpoint(args.destination, read_json(args.report), args.blocker,
+                                   expected_revision=args.revision, check_report=check_report,
+                                   evidence_root=args.evidence_root, goal=args.goal,
+                                   resolved=args.resolve_blocker)
         print("Checkpoint saved.")
+        if blockers:
+            print(f"Unresolved blockers: {len(blockers)}. Review with resume.")
     elif args.command == "resume":
         if args.report_out is not None and args.goal is None:
             parser.error("--report-out requires --goal")
@@ -302,12 +311,15 @@ def main():
             print_next(result)
         return 0 if result["state"] in ("pending", "complete") else 1
     elif args.command == "check":
-        report = read_json(args.report)
-        pending = check_report(report, args.revision, args.evidence_root)
-        if pending:
-            print("Incomplete:", ", ".join(pending), file=sys.stderr)
+        result = validated_progress(read_json(args.source), args.revision, args.evidence_root, args.goal)
+        if result["blockers"]:
+            print(f'Unresolved blockers: {len(result["blockers"])}. Review with resume.', file=sys.stderr)
+        if result["pending"]:
+            print("Incomplete:", ", ".join(result["pending"]), file=sys.stderr)
+        if result["blockers"] or result["pending"]:
             return 1
-        print("Report complete. " + ("Artifact integrity checked. " if report["version"] == 2 else "") + "Evidence was not independently replayed.")
+        integrity = "Artifact integrity checked. " if result["report"]["version"] == 2 else ""
+        print("Report complete. " + integrity + "Evidence was not independently replayed.")
     else:
         if args.evidence_v2 and not args.json:
             parser.error("--evidence-v2 requires --json")

@@ -21,7 +21,8 @@ class PinnedInstall(unittest.TestCase):
         self.repo.mkdir()
         for file in ROOT.glob("*.py"):
             shutil.copy(file, self.repo)
-        for name in ("system", "skills", "extensions"):
+        shutil.copy(ROOT / "AGENTS.md", self.repo)
+        for name in ("system", "skills", "extensions", "docs"):
             shutil.copytree(ROOT / name, self.repo / name, ignore=shutil.ignore_patterns("__pycache__"))
         self.git("init", "-q")
         self.git("config", "user.email", "fixture@example.invalid")
@@ -67,6 +68,48 @@ class PinnedInstall(unittest.TestCase):
         shutil.rmtree(self.repo)
         subprocess.run([sys.executable, self.snapshot / "design.py", "plan", "fix"],
                        check=True, capture_output=True, cwd=self.home)
+
+    def test_dsl_verification_leaves_snapshot_reusable(self):
+        self.install("--pin", self.a)
+        suite = self.snapshot / "skills/drakonhub/tests/test_dsl.py"
+        subprocess.run([sys.executable, suite, "VerifyCommandTest"], check=True,
+                       cwd=self.home, capture_output=True, timeout=20)
+        self.assertIn("unchanged: 1", self.install("--pin", self.a))
+
+    def test_check_saved_task_after_source_update(self):
+        self.install("--pin", self.a)
+        flags = ["--goal", "Review receipt", "--revision", "product-build-7"]
+        snapshot = self.snapshot / "design.py"
+        progress = self.home / "progress.json"
+        report = self.home / "report.json"
+
+        def call(*args, planner=snapshot, expected=0):
+            outcome = subprocess.run([sys.executable, planner, *args], cwd=self.home,
+                                     capture_output=True, text=True, timeout=15)
+            self.assertEqual(expected, outcome.returncode, outcome.stderr)
+            self.assertNotIn("Traceback", outcome.stderr)
+            return outcome.stdout
+
+        data = json.loads(call("plan", "review", "--effects", "--json"))
+        data["revision"] = "product-build-7"
+        for step in data["steps"]:
+            step.update(status="passed", evidence="observation " + step["id"])
+        report.write_text(json.dumps(data))
+        call("checkpoint", report, progress, *flags, "--blocker", "Check receipt")
+        report.unlink()
+        (self.repo / "skills/software-design/SKILL.md").write_text("new instructions")
+        self.git("commit", "-qam", "B")
+        call("check", progress, *flags, expected=2, planner=self.repo / "design.py")
+        call("check", progress, "--revision", "product-build-7", expected=2)
+        call("check", progress, "--goal", "Review receipt", expected=2)
+        call("resume", progress, *flags, "--report-out", report)
+        call("checkpoint", report, progress, *flags)
+        call("check", report)
+        call("check", report, *flags, expected=2)
+        call("check", progress, *flags, expected=1)
+        call("checkpoint", report, progress, *flags, "--resolve-blocker", "Check receipt")
+        call("check", progress, *flags)
+        self.assertEqual("complete", json.loads(call("next", progress, *flags, "--json"))["state"])
 
     def test_invalid_ref_conflict_and_changed_snapshot(self):
         for ref in ("HEAD", "rc~0", "no-such-tag", self.a[:8], "--help"):

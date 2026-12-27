@@ -31,9 +31,12 @@ Keep declared, integrity-checked and independently verified results distinct.
 
 `next` uses the same validation as `check` for populated reports. It also accepts
 an unchanged, blank plan template without an expected revision. This exception
-does not apply to `check`, `checkpoint` or `resume`. For a checkpoint, `next`
-requires both the expected goal and revision and validates it as for `resume`.
-Checkpoint blockers take precedence over any remaining step or completion.
+does not apply to `check`, `checkpoint` or `resume`. For a checkpoint, both
+`next` and `check` require the expected goal and revision and run the same
+validation as `resume`. Checkpoint blockers take precedence over completion.
+`check` returns 0 only for a valid input with no pending steps or blockers,
+1 for unfinished or blocked work and 2 on validation errors. A standalone
+report cannot report blockers stored separately in a checkpoint.
 References in `guides` come from the action registry and do not add plan steps.
 
 ## Checkpoint
@@ -59,7 +62,14 @@ is assumed. It is not a transactional journal or durable multi-host lock.
 `resume --report-out FILE` requires an explicit goal. After validation it
 creates a new report file exclusively. Existing paths are never overwritten.
 The report omits the checkpoint's separate blockers. Consult the validated
-checkpoint before proceeding and restate unresolved blockers at each save.
+checkpoint before proceeding.
+
+When updating the same checkpoint, retain unresolved blockers in order.
+Append new `--blocker` descriptions once. Remove only existing descriptions
+explicitly named by `--resolve-blocker` using exact string equality.
+Reject the entire update on unknown descriptions to resolve or conflicts
+between additions and removals. A new file starts with no inherited blockers.
+Resolution is an operator decision and does not mark any step as passed.
 
 Before retrying any external operation, reconcile its observed effect by
 stable operation ID. Record unknown outcomes as blocked, with a reason and

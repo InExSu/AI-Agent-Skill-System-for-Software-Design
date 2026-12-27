@@ -6,6 +6,10 @@ description: "Отделить чистые вычисления JS/TS от со
 
 # Pure Functions — JavaScript/TypeScript
 
+Нотация и `Result` ниже — профиль примеров, не требование менять существующий
+API. Имена выбирай по [правилам проекта](../naming/SKILL.md), значения исходов
+по [условиям и результатам](../conditions-and-results/SKILL.md).
+
 ## 7 аксиом
 
 1. Функция — отображение входов → выходы
@@ -40,7 +44,7 @@ function f_product_PriceGet(a_product: { s_sku: string; f_price: number }): Resu
     if (a_product.f_price === undefined || a_product.f_price === null) {
         return { ok: false, error: 'f_product_PriceGet: missing f_price' };
     }
-    if (typeof a_product.f_price !== 'number' || isNaN(a_product.f_price)) {
+    if (typeof a_product.f_price !== 'number' || !Number.isFinite(a_product.f_price)) {
         return { ok: false, error: `f_product_PriceGet: not a number, got: ${a_product.f_price}` };
     }
 
@@ -68,7 +72,7 @@ function f_math_Divide(f_a: number, f_b: number): Result<number> {
 
     const f_result = f_a / f_b;
 
-    if (!isFinite(f_result)) {
+    if (!Number.isFinite(f_result)) {
         return { ok: false, error: `f_math_Divide: not finite, got: ${f_result}` };
     }
 
@@ -91,10 +95,13 @@ function f_math_Sum(a_numbers: unknown[]): Result<number> {
     for (let i = 0; i < a_numbers.length; i++) {
         const m_n = a_numbers[i];
         // инвариант: m_n — число
-        if (typeof m_n !== 'number' || isNaN(m_n)) {
+        if (typeof m_n !== 'number' || !Number.isFinite(m_n)) {
             return { ok: false, error: `f_math_Sum: non-numeric at ${i}, got: ${m_n}` };
         }
         f_total += m_n;
+        if (!Number.isFinite(f_total)) {
+            return { ok: false, error: 'f_math_Sum: overflow' };
+        }
     }
 
     return { ok: true, value: f_total };
@@ -163,14 +170,14 @@ function a_price_CommandsBuild(a_items: Item[]): Result<PriceCommand[]> {
 
 ---
 
-## Запрещённые конструкции
+## Риски в профиле явных результатов
 
 | Конструкция | Почему | Замена |
 |-------------|--------|--------|
-| `null` | Маскирует отсутствие | `{ ok: false, error }` |
-| `?.` / `??` | Скрывает отсутствие | Явная проверка + `return` |
+| Неоговорённый `null` | Маскирует отсутствие | Явный тип/исход по контракту |
+| `?.` / `??` без контракта | Может скрыть отсутствие | Явная проверка + `return`, если отсутствие — ошибка |
 | `any` без проверок | Тип неизвестен | `typeof`, `Array.isArray()` |
-| `throw new Error` | Разрывает поток | `return { ok: false, error }` |
+| Неоговорённый `throw` | Разрывает поток | `Result` либо объявленный контракт исключений |
 | `console.log` | Побочный эффект | Убрать; логировать в оркестраторе |
 | I/O, HTTP, fetch | Побочный эффект | Вынести в оркестратор |
 | `Math.random()`, `Date.now()` | Нарушает детерминизм | Передавать как параметр |
@@ -179,17 +186,14 @@ function a_price_CommandsBuild(a_items: Item[]): Result<PriceCommand[]> {
 
 ## Чеклист
 
-- [ ] Все параметры с префиксами: `i_`, `f_`, `s_`, `b_`, `a_`, `o_`, `m_`
-- [ ] Функции: `{ReturnType}_{Object}_{Verb}`
-- [ ] Ключи объектов с префиксами
-- [ ] Нет `null`
-- [ ] Нет `?.` / `??` внутри чистой функции
+- [ ] Имена соответствуют принятому профилю
+- [ ] Отсутствие данных, короткое замыкание и результат не меняют контракт
 - [ ] Нет побочных эффектов
 - [ ] Нет `Math.random()`, `Date.now()`
 - [ ] Предусловия в начале
 - [ ] Постусловия перед `return`
 - [ ] Точные типы (интерфейсы, без `any`)
-- [ ] Каждый `return` — `{ ok, value/error }`
+- [ ] Каждый `return` соответствует объявленному типу результата
 - [ ] Ошибки: `fn: описание, got: ${value}`
 - [ ] Одна функция = одно преобразование
 - [ ] При композиции проверять `ok` на каждом шаге
@@ -198,9 +202,11 @@ function a_price_CommandsBuild(a_items: Item[]): Result<PriceCommand[]> {
 
 ## Главный принцип
 
-> **Функция доказывает свою правильность через структуру.**
+> **Структура чистой функции упрощает рассуждение, но сама по себе не доказывает правильность.**
 
-Прошла предусловия → детерминированное преобразование → прошла постусловия → без побочных эффектов → математически верна.
+Предусловия, постусловия и отсутствие эффектов должны отвечать предметному
+требованию. Детерминированная функция может стабильно возвращать неверный
+результат. Для обоснования применяй [проверку корректности](../proof-of-correctness/SKILL.md).
 
 ## Отсутствующее значение
 

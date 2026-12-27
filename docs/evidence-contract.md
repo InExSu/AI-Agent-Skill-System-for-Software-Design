@@ -1,24 +1,56 @@
-# Evidence contract (proposed v2)
+# Evidence and checkpoint contract
 
-The existing v1 report remains supported. A complete report is not proof of correctness.
+This is the authoritative data contract for reports and resumption. The
+[user guide](handoff.md) gives commands. A complete report is not proof of
+correctness.
 
-## Evidence
+## Evidence reports
 
-For each completed step, record the step ID, requirement IDs, exact Git commit, command argument array, exit code, relative artifact path and SHA-256 of artifact bytes. Record producer identity and execution environment. Non-executable review steps use a review record with reviewer, scope and findings instead of a fabricated command.
+A report records the route input, version, revision and ordered steps.
+The outer step includes id, title, read, expect, status and evidence.
+A v1 report uses free text for evidence and checks completeness only.
+For a v2 passed step the evidence is an object with:
 
-Separate three levels: declared, integrity-checked, independently verified. A matching digest proves integrity, not that a command ran. Independent verification requires a trusted runner or independently authenticated provenance. Never promote a self-reported result to verified merely because its fields are complete.
+- revision: the same full Git commit (40 or 64 lowercase hex characters);
+- producer and environment: nonempty identifiers/description;
+- requirements: a nonempty array of unique nonempty requirement identifiers;
+- kind: command or review;
+- artifact: path relative to the selected evidence root; sha256: digest of its bytes;
+- for command, argv: array of strings with nonempty executable and exit_code: 0;
+- for review, reviewer, scope and findings: nonempty descriptions.
 
-The validator must not execute report-supplied commands. Reject paths outside the evidence root, including symlink escapes. Reject missing artifacts, mismatched digests, stale revisions and duplicate step IDs. Failed, blocked and pending steps cannot count as passed. Preserve v1 semantics and label them explicitly as completeness-only.
+The validator compares steps to the current plan, enforces revision and
+artifact integrity, and rejects missing or escaped paths and wrong digests.
+Pending, failed or blocked steps cannot count as complete. Requirements
+IDs are recorded, not independently verified against a semantic trace.
+A matching digest proves integrity of the referenced bytes, not provenance,
+coverage, independence or actual execution. No command from evidence is run.
+Keep declared, integrity-checked and independently verified results distinct.
 
-## Resume
+## Checkpoint
 
-A checkpoint records schema version, task input, plan digest, source revision, completed step IDs, evidence references, pending steps and blockers. Persist atomically; never store credentials. Resume only after checking revision and plan identity. If either changes, invalidate affected evidence conservatively. External effects require reconciliation before retry; never replay blindly.
+The checkpoint v2 object contains version, goal, revision, plan_digest,
+report (full evidence report), pending and blockers. Completed step IDs
+derive from the validated report and pending list; they are returned by
+resume. The plan digest covers the input, report version, ordered step
+descriptors and local instruction fingerprint (routing sources, requirements,
+policy, report/checkpoint code, and skill Markdown files). It deliberately
+invalidates old checkpoints when authoritative rules change, including
+changes to currently unselected skills. It is not an authentication signature,
+a workspace snapshot, or an exhaustive fingerprint of tool binaries.
 
-## Implementation order
+The caller must establish the actual target project revision independently;
+the CLI does not inspect the target checkout. If the goal, revision or plan
+changes, reconcile and save to a new path. A mismatched or old checkpoint
+must not be treated as a completed run. The destination of a saved checkpoint
+must not be a symbolic link, the source report, or an unrelated checkpoint.
+The save operation atomically replaces a file on one filesystem; one writer
+is assumed. It is not a transactional journal or durable multi-host lock.
 
-1. Introduce an opt-in v2 evidence format and integrity validator.
-2. Add checkpoint persistence and resume with explicit drift handling.
-3. Review duplicated skills while retaining compatibility aliases.
-4. Update documentation and prepare a release candidate.
+Before retrying any external operation, reconcile its observed effect by
+stable operation ID. Record unknown outcomes as blocked, with a reason and
+references. Resume only emits remaining work; it never replays operations.
+Do not persist credentials or transfer material beyond the permitted scope.
 
-Comparative agent experiments and real-project trials are outside the current scope. No execution results are claimed by this specification.
+No comparison experiments, third-party project trials, or independent
+runtime verification are claimed by this specification.

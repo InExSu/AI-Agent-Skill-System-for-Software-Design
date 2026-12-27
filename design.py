@@ -5,6 +5,7 @@ import json
 import re
 import sys
 from pathlib import Path
+import pinning
 from evidence import validate as validate_evidence
 from checkpoint import save as save_checkpoint, resume as resume_checkpoint, load_state
 
@@ -48,10 +49,32 @@ def resolve(requests, catalog, paths):
     return done
 
 
-def install(target, names, dry_run):
-    paths = discover()
-    names = resolve(names, read_json(SYSTEM / "catalog.json"), paths)
+def install(target, names, dry_run, pin=None):
     target = target.expanduser().resolve()
+    if target.exists() and not target.is_dir():
+        raise ValueError(f"Not a directory: {target}")
+    frozen = pinning.snapshot_path(target)
+    if pin is None:
+        if (frozen.exists() or frozen.is_symlink()) and frozen != ROOT:
+            raise ValueError("This target has a snapshot. Use its --pin or another target.")
+        paths = discover()
+        catalog = read_json(SYSTEM / "catalog.json")
+    else:
+        commit, files = pinning.snapshot(ROOT, pin)
+        paths = {}
+        for path in files:
+            if len(path.parts) == 3 and path.parts[0] in ("skills", "extensions") and path.name == "SKILL.md":
+                key = path.parent.name
+                if key in paths or not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", key):
+                    raise ValueError(f"Invalid or duplicate skill: {key}")
+                paths[key] = frozen / path
+        catalog = json.loads(files[Path("system/catalog.json")][0])
+        for key in paths.keys() | discover().keys():
+            link = target / key
+            if (link.is_symlink() or link.exists()) and (
+                    not link.is_symlink() or key not in paths or link.resolve() != paths[key].parent):
+                raise ValueError(f"Existing skills from another installation: {link}")
+    names = resolve(names, catalog, paths)
     pending = []
     for name in names:
         src, dest = paths[name].parent, target / name
@@ -60,6 +83,9 @@ def install(target, names, dry_run):
         if dest.is_symlink() or dest.exists():
             raise ValueError(f"Already occupied: {dest}")
         pending.append((src, dest))
+    if pin is not None:
+        pinning.materialize(frozen, files, dry_run)
+        print(f"Pinned commit: {commit}\nPlanner: {frozen / 'design.py'}")
     if not dry_run:
         target.mkdir(parents=True, exist_ok=True)
     for src, dest in pending:
@@ -170,12 +196,13 @@ def main():
     i = commands.add_parser("install", help="Link selected skills without replacing files")
     i.add_argument("--target", required=True, type=Path)
     i.add_argument("--dry-run", action="store_true")
+    i.add_argument("--pin", metavar="TAG_OR_SHA", help="Use an isolated copy of a local tag or full commit")
     i.add_argument("names", nargs="*", default=["software-design"])
     listing = commands.add_parser("list", help="List core skills by area")
     listing.add_argument("--all", action="store_true", help="Include extensions and previous names")
     args = parser.parse_args()
     if args.command == "install":
-        install(args.target, args.names, args.dry_run)
+        install(args.target, args.names, args.dry_run, args.pin)
     elif args.command == "list":
         for group, names in read_json(SYSTEM / "catalog.json")["groups"].items():
             if args.all or group not in EXTRA_GROUPS:

@@ -21,6 +21,12 @@ four optional profiles (three environment-specific and one casual-game
 graphics profile) and 15 old names. Installing an old name links
 its core guide too. See the [migration table](migration.md).
 
+To [pin a task](pinning.md), run
+`python3 design.py install --target "$HOME/task-a/skills" --pin v1.0.0-rc.1`
+in an updated checkout with the local tag. A full commit ID also works.
+Use the printed planner path and a separate target for each version.
+The snapshot provides the commands of the selected revision.
+
 Choose one task (`design`, `feature`, `fix`, `refactor`, `review`) and a control
 model (`plain`, `native`, `hierarchy`, `parallel`, `composition`). Add `--ui`
 for visible behavior and `--effects` for external writes. The interpreter

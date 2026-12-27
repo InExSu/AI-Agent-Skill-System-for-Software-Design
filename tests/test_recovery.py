@@ -147,6 +147,40 @@ class RecoveryTests(unittest.TestCase):
         self.cli("checkpoint", self.report, new, *self.identity, "--resolve-blocker", first, code=2)
         self.assertFalse(new.exists())
 
+    def test_shared_rules_and_catalog_drift_reject_resume(self):
+        original = self.progress.read_bytes()
+        destination = self.work / "export.json"
+        expected = self.cli("resume", self.progress, *self.identity)
+        rules = self.system / "docs/handoff.md"
+        catalog = self.system / "system/catalog.json"
+        updated = json.loads(catalog.read_text())
+        updated["requires"]["noosphere"] = ["state-design", "pure-functions"]
+        for path, replacement in (
+            (rules, rules.read_text() + "\nRule changed: require a receipt.\n"),
+            (catalog, json.dumps(updated)),
+        ):
+            with self.subTest(path=path):
+                before = path.read_bytes()
+                try:
+                    path.write_text(replacement)
+                    # The route descriptors and target revision are unchanged.
+                    fresh = self.cli("plan", "review", "--effects", "--json", "--evidence-v2")
+                    def descriptors(report):
+                        return [{key: step[key] for key in ("id", "title", "read", "expect")}
+                                for step in report["steps"]]
+                    self.assertEqual(descriptors(self.data), descriptors(fresh))
+                    for command, args in (
+                        ("resume", ["--report-out", destination]),
+                        ("next", ["--json"]), ("check", []),
+                    ):
+                        self.cli(command, self.progress, *self.identity, *args, code=2)
+                        self.assertFalse(destination.exists())
+                    self.cli("checkpoint", self.report, self.progress, *self.identity, code=2)
+                    self.assertEqual(original, self.progress.read_bytes())
+                finally:
+                    path.write_bytes(before)
+                self.assertEqual(expected, self.cli("resume", self.progress, *self.identity))
+
     def test_reject_drift_before_export_and_preserve_files(self):
         destination = self.work / "export.json"
         original = self.progress.read_bytes()

@@ -1,6 +1,9 @@
 # AI Agent Skill System for Software Design
 
 [v1.0.0-rc.1](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/releases/tag/v1.0.0-rc.1) is published as a prerelease.
+[Commit 831a64d](https://github.com/InExSu/AI-Agent-Skill-System-for-Software-Design/commit/831a64d12b7ddba0ea64c2235aadc2c321cccd88)
+adds post-RC recovery and blocker handling. See the [verification record](release-1.0.md).
+
 In VS Code, install [DRAKON Preview](https://github.com/InExSu/VSCode-DRAKON/releases/tag/v0.4.0), open [route.dsl](../system/route.dsl)
 and choose **Reopen Editor With… → DRAKON Preview** for railway and source views.
 Open [route.drakon](../system/route.drakon) for native geometry.
@@ -56,8 +59,10 @@ For structured evidence v2 and resuming work, see the [data contract](evidence-c
 and [checkpoint/resume guide](handoff.md). The checkpoint binds the goal,
 revision, plan and instruction fingerprint; it never replays external actions.
 On plan, revision or goal changes reconcile evidence and use a new checkpoint.
-Only run verification commands when the task permits them. See the
-[1.0 release candidate and limitations](release-1.0.md).
+Only run verification commands when the task permits them. In an updated
+checkout, `python3 verify.py --pin "$(git rev-parse HEAD)"` runs the selected
+commit's tests in a separate installation and repeats the installation.
+Use only trusted commits. Add `--php` for the PHP suite.
 
 To install, use `python3 design.py install --target "$HOME/.agents/skills" --dry-run`
 and then omit `--dry-run`. The default links only the entry skill. Keep the

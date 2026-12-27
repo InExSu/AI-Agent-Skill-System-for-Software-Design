@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+"""Plan software work using the checked-in DRAKON graph. No project actions are run."""
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+SYSTEM = ROOT / "system"
+sys.path.insert(0, str(ROOT / "skills/drakonhub/scripts"))
+from drakon_model import o_json_load as read_json
+from drakon_run import Interpreter
+
+
+def discover():
+    paths = {}
+    for folder in ("skills", "extensions"):
+        for path in sorted((ROOT / folder).glob("*/SKILL.md")):
+            key = path.parent.name
+            if key in paths or not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", key):
+                raise ValueError(f"Invalid or duplicate skill: {key}")
+            paths[key] = path
+    return paths
+
+
+def resolve(requests, catalog, paths):
+    """Dependency order for installation only. It never changes the task sequence."""
+    done, active = [], set()
+
+    def visit(key):
+        if key not in paths:
+            raise ValueError(f"Unknown skill: {key}")
+        if key in active:
+            raise ValueError(f"Dependency cycle: {key}")
+        if key not in done:
+            active.add(key)
+            for dep in catalog["requires"].get(key, []):
+                visit(dep)
+            active.remove(key)
+            done.append(key)
+
+    for key in requests:
+        visit(key)
+    return done
+
+
+def install(target, names, dry_run):
+    paths = discover()
+    names = resolve(names, read_json(SYSTEM / "catalog.json"), paths)
+    target = target.expanduser().resolve()
+    pending = []
+    for name in names:
+        src, dest = paths[name].parent, target / name
+        if dest.is_symlink() and dest.resolve() == src:
+            continue
+        if dest.is_symlink() or dest.exists():
+            raise ValueError(f"Already occupied: {dest}")
+        pending.append((src, dest))
+    if not dry_run:
+        target.mkdir(parents=True, exist_ok=True)
+    for src, dest in pending:
+        print(f"{dest} -> {src}")
+        if not dry_run:
+            dest.symlink_to(src, target_is_directory=True)
+    print(f"{'Planned' if dry_run else 'Linked'}: {len(pending)}, unchanged: {len(names)-len(pending)}")
+
+
+def machine():
+    return Interpreter(read_json(SYSTEM / "route.drakon"), read_json(SYSTEM / "route.model.json"))
+
+
+def plan(inputs):
+    engine = machine()
+    domains = engine.o_model["domains"]
+    if not isinstance(inputs, dict) or inputs.keys() != domains.keys():
+        raise ValueError("Expected task, model, effects and ui")
+    for name, options in domains.items():
+        value = inputs[name]
+        if type(value) is not type(options[0]) or value not in options:
+            raise ValueError(f"Invalid {name}: {value!r}")
+    run = engine.o_run(inputs)
+    if run["status"] != "ok":
+        raise ValueError(f"Route rejected: {run['status']} {run.get('property', '')}")
+    paths = discover()
+    actions = read_json(SYSTEM / "actions.json")
+    titles = {rule["emit"]: title for title, rule in engine.o_model["rules"].items() if "emit" in rule}
+    steps = []
+    for event in run["events"]:
+        action = actions[event]
+        refs = [paths[name].relative_to(ROOT).as_posix() for name in action["skills"]]
+        steps.append(dict(id=event, title=titles[event], read=refs, expect=action["expect"],
+                          status="pending", evidence=""))
+    return dict(version=1, input=inputs, revision="", steps=steps)
+
+
+def check_report(report, revision=None):
+    """Check completeness and plan drift. Never execute commands from evidence."""
+    expected = plan(report.get("input"))
+    if report.keys() != expected.keys() or type(report["version"]) is not int or report["version"] != 1:
+        raise ValueError("Unsupported report format")
+    if not isinstance(report["revision"], str) or not report["revision"].strip():
+        raise ValueError("Missing revision")
+    if revision is not None and report["revision"] != revision:
+        raise ValueError("Revision mismatch")
+    steps = report["steps"]
+    if not isinstance(steps, list) or len(steps) != len(expected["steps"]):
+        raise ValueError("Step count mismatch")
+    pending = []
+    for actual, wanted in zip(steps, expected["steps"]):
+        if not isinstance(actual, dict) or actual.keys() != wanted.keys() or any(
+            actual[k] != wanted[k] for k in ("id", "title", "read", "expect")
+        ):
+            raise ValueError(f"Plan drift at {wanted['id']}")
+        if actual["status"] not in ("pending", "passed", "failed", "blocked"):
+            raise ValueError(f"Invalid status at {wanted['id']}")
+        if not isinstance(actual["evidence"], str):
+            raise ValueError(f"Invalid evidence at {wanted['id']}")
+        if actual["status"] != "passed" or not actual["evidence"].strip():
+            pending.append(wanted["id"])
+    return pending
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    p = commands.add_parser("plan", help="Plan only, no project modifications")
+    domains = read_json(SYSTEM / "route.model.json")["domains"]
+    p.add_argument("task", choices=domains["task"])
+    p.add_argument("--model", choices=domains["model"], default="plain")
+    p.add_argument("--effects", action="store_true")
+    p.add_argument("--ui", action="store_true")
+    p.add_argument("--json", action="store_true", help="Emit a blank evidence report")
+    c = commands.add_parser("check", help="Validate a completed report without executing it")
+    c.add_argument("report", type=Path)
+    c.add_argument("--revision", help="Require the exact revision identifier")
+    i = commands.add_parser("install", help="Link selected skills without replacing files")
+    i.add_argument("--target", required=True, type=Path)
+    i.add_argument("--dry-run", action="store_true")
+    i.add_argument("names", nargs="*", default=["software-design"])
+    commands.add_parser("list", help="List skills by area")
+    args = parser.parse_args()
+    if args.command == "install":
+        install(args.target, args.names, args.dry_run)
+    elif args.command == "list":
+        for group, names in read_json(SYSTEM / "catalog.json")["groups"].items():
+            print(group, "·", ", ".join(names))
+    elif args.command == "check":
+        pending = check_report(read_json(args.report), args.revision)
+        if pending:
+            print("Incomplete:", ", ".join(pending), file=sys.stderr)
+            return 1
+        print("Report complete. Evidence was not independently replayed.")
+    else:
+        result = plan({k: getattr(args, k) for k in domains})
+        if args.json:
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        else:
+            opened = set()
+            for n, step in enumerate(result["steps"], 1):
+                print(f"{n}. {step['title']} [{step['id']}]")
+                for path in step["read"]:
+                    if path not in opened:
+                        print("   →", path)
+                        opened.add(path)
+                print("  ", step["expect"])
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (OSError, ValueError, KeyError) as error:
+        print(f"Error: {error}", file=sys.stderr)
+        sys.exit(2)

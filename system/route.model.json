@@ -1,0 +1,47 @@
+{
+  "domains": {
+    "task": ["design", "feature", "fix", "refactor", "review"],
+    "model": ["plain", "native", "hierarchy", "parallel", "composition"],
+    "effects": [false, true],
+    "ui": [false, true]
+  },
+  "rules": {
+    "Задача": {"test": "$task"},
+    "Управление": {"test": "$model"},
+    "Есть внешние эффекты?": {"test": "$effects"},
+    "Важен интерфейс?": {"test": "$ui"},
+    "Нужна реализация?": {"test": ["or", ["eq", "$task", "feature"], ["eq", "$task", "fix"], ["eq", "$task", "refactor"]]},
+    "Источник в схемах?": {"test": ["ne", "$model", "plain"]},
+    "Зафиксировать исходную версию": {"emit": "baseline"},
+    "Определить требования": {"emit": "spec"},
+    "Описать результат": {"emit": "feature"},
+    "Воспроизвести дефект": {"emit": "red"},
+    "Зафиксировать прежнее поведение": {"emit": "preserve"},
+    "Проверить утверждения": {"emit": "inspect"},
+    "Проверить границы записи": {"emit": "effects"},
+    "Определить границы функций": {"emit": "plain"},
+    "Разобрать маршруты схемы": {"emit": "native"},
+    "Разобрать вызовы автоматов": {"emit": "hierarchy"},
+    "Разобрать параллельные процессы": {"emit": "parallel"},
+    "Разобрать композицию": {"emit": "composition"},
+    "Уточнить критерии приёмки": {"emit": "acceptance"},
+    "Изменить схему": {"emit": "edit"},
+    "Воспроизвести генерацию": {"emit": "generate"},
+    "Реализовать изменение": {"emit": "implement"},
+    "Проверить поведение": {"emit": "verify"},
+    "Подготовить заключение": {"emit": "findings"},
+    "Проверить интерфейс": {"emit": "ui"},
+    "Сверить результат": {"emit": "drift"}
+  },
+  "invariants": {
+    "У исправления есть воспроизведение до изменения": ["or", ["ne", "$task", "fix"], ["eq", ["add", ["count", "$events", "edit"], ["count", "$events", "implement"]], 0], ["eq", ["count", "$events", "red"], 1]],
+    "Генерация следует за правкой схемы": ["or", ["ne", "$event", "generate"], ["eq", ["count", "$events", "edit"], 1]],
+    "Проверяется уже собранная программа": ["or", ["ne", "$event", "verify"], ["eq", ["count", "$events", "generate"], 1], ["eq", ["count", "$events", "implement"], 1]]
+  },
+  "post": {
+    "Ровно один итог": ["eq", ["count", "$events", "drift"], 1],
+    "Ревью и проектирование без реализации": ["if", ["or", ["eq", "$task", "design"], ["eq", "$task", "review"]], ["eq", ["add", ["count", "$events", "edit"], ["count", "$events", "implement"]], 0], ["eq", ["count", "$events", "verify"], 1]],
+    "Учтены эффекты": ["eq", ["count", "$events", "effects"], ["if", "$effects", 1, 0]],
+    "Учтён интерфейс": ["eq", ["count", "$events", "ui"], ["if", "$ui", 1, 0]]
+  }
+}

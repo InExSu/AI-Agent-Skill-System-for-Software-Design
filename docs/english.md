@@ -1,0 +1,29 @@
+# AI Agent Skill System for Software Design
+
+Open [the entry skill](../skills/software-design/SKILL.md) or select a
+[specialist](catalog.md). The working instructions are primarily in Russian.
+The planner uses Python 3.11+ with no external packages. Run in the repository root.
+
+```sh
+python3 design.py list
+python3 design.py plan fix --model hierarchy --effects
+python3 design.py plan review --model parallel --json > review.json
+python3 verify.py --quick
+```
+
+Choose one task (`design`, `feature`, `fix`, `refactor`, `review`) and a control
+model (`plain`, `native`, `hierarchy`, `parallel`, `composition`). Add `--ui`
+for visible behavior and `--effects` for external writes. The interpreter
+executes the [routing graph](../system/route.dsl) to plan work. No product
+commands run during planning.
+
+Fill in the tested `revision` and each step's `status` and `evidence`.
+Run `python3 design.py check review.json --revision REVISION`.
+Exit 0 means the report is complete, 1 means unfinished, 2 means invalid.
+This checks structure and completeness only. The [order review](order.md)
+shows a real, local execution with simulated effects. Full verification uses
+Node.js 24 and optionally PHP 8.3+ CLI with `proc_open`.
+
+To install, use `python3 design.py install --target "$HOME/.agents/skills" --dry-run`
+and then omit `--dry-run`. The default links only the entry skill. Keep the
+full checkout accessible. Add skill names to link specialists instead.

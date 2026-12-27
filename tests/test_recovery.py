@@ -149,7 +149,6 @@ class RecoveryTests(unittest.TestCase):
 
     def test_shared_rules_and_catalog_drift_reject_resume(self):
         original = self.progress.read_bytes()
-        destination = self.work / "export.json"
         expected = self.cli("resume", self.progress, *self.identity)
         rules = self.system / "docs/handoff.md"
         catalog = self.system / "system/catalog.json"
@@ -160,6 +159,7 @@ class RecoveryTests(unittest.TestCase):
             (catalog, json.dumps(updated)),
         ):
             with self.subTest(path=path):
+                destination = self.work / (path.name + ".export.json")
                 before = path.read_bytes()
                 try:
                     path.write_text(replacement)

@@ -2,7 +2,7 @@
 
 Начните с [выбора задачи](../skills/software-design/SKILL.md). Зависимости нужны для установки. Система открывает инструкции по мере работы.
 
-Основных навыков — 19. Расширений — 4. Прежних имён — 15.
+Основных навыков — 19. Расширений — 7. Прежних имён — 15.
 
 ## Вход
 
@@ -70,11 +70,14 @@
 </details>
 
 <details>
-<summary>Предметные расширения (1)</summary>
+<summary>Предметные расширения (4)</summary>
 
 | Навык | Когда использовать | Зависимости |
 |---|---|---|
 | [casual-game-graphics](../skills/casual-game-graphics/SKILL.md) | Улучшить отклик, читаемость и визуальные эффекты казуальной браузерной игры. Casual game graphics. | — |
+| [architecture-decomposition](../skills/architecture-decomposition/SKILL.md) | Декомпозировать растущий проект на модули, подсистемы и иерархии ДРАКОН; проверять размер авторских файлов, владение и направленные зависимости. | [state-design](../skills/state-design/SKILL.md) |
+| [ui-component-design](../skills/ui-component-design/SKILL.md) | Проектировать интерфейс из небольших компонентов, генерировать HTML из декларативной структуры, связывать события с ДРАКОН, отделять CSS и JS. | [architecture-decomposition](../skills/architecture-decomposition/SKILL.md), [game-ui-probe](../skills/game-ui-probe/SKILL.md) |
+| [architecture-migration](../skills/architecture-migration/SKILL.md) | Безопасно заменить архитектуру существующего проекта по одной подсистеме, сохраняя поведение, проверяемые контракты, историю и возможность отката. | [architecture-decomposition](../skills/architecture-decomposition/SKILL.md), [spec-first-engineering](../skills/spec-first-engineering/SKILL.md), [drakon-4-code](../skills/drakon-4-code/SKILL.md), [quality-tests](../skills/quality-tests/SKILL.md) |
 
 </details>
 

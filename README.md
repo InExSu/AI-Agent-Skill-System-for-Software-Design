@@ -57,6 +57,17 @@ python3 verify.py --quick
 Правьте маршрут в DSL и [пересобирайте граф](CONTRIBUTING.md).
 Для проверки поведения используйте `python3 verify.py --quick`.
 
+## Архитектура без монолита
+
+Для растущего проекта доступны три дополнительных навыка (не входят в
+19 основных, выбираются по задаче): [architecture-decomposition](skills/architecture-decomposition/SKILL.md)
+— иерархия ДРАКОН, карта и гейт размеров/зависимостей;
+[ui-component-design](skills/ui-component-design/SKILL.md) — генерация HTML
+из небольших компонентов, CSS и ES-модули отдельно;
+[architecture-migration](skills/architecture-migration/SKILL.md) — перенос
+по срезам с сохранением старого результата. ЖД — визуальный обзор ДРАКОН
+для человека, не отдельная модель, которую агент обязан поддерживать.
+
 ## Какой объём работы выбрать
 
 Для локального исправления с ясным ожиданием достаточно `python3 design.py plan fix`.

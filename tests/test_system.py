@@ -212,7 +212,8 @@ class CatalogTests(unittest.TestCase):
         self.assertTrue(15 <= len(primary) <= 20, len(primary))
         self.assertEqual(len(primary), len(set(primary)))
         self.assertCountEqual(all_names, list(design.discover()))
-        extras = {"orca-ade", "browser-background", "mail-vpn-smtp", "casual-game-graphics"} | set(OLD_NAMES)
+        extras = {"orca-ade", "browser-background", "mail-vpn-smtp", "casual-game-graphics", "architecture-decomposition",
+                  "ui-component-design", "architecture-migration"} | set(OLD_NAMES)
         self.assertEqual(set(all_names) - extras, set(primary))
         self.assertIn("software-design", primary)
         for action in read_json(SYSTEM / "actions.json").values():

@@ -21,9 +21,14 @@ python3 verify.py --quick
 ```
 
 `list` shows 19 core skills including the entry point. `list --all` includes
-four optional profiles (three environment-specific and one casual-game
-graphics profile) and 15 old names. Installing an old name links
+seven optional profiles (three environment-specific, one casual-game
+graphics profile and three architecture profiles) and 15 old names. Installing an old name links
 its core guide too. See the [migration table](migration.md).
+
+For large projects, use [architecture decomposition](../skills/architecture-decomposition/SKILL.md),
+[UI component design](../skills/ui-component-design/SKILL.md) and
+[incremental architecture migration](../skills/architecture-migration/SKILL.md).
+DRAKON is the authoring model; Railway is a human-readable projection.
 
 To [pin a task](pinning.md), run
 `python3 design.py install --target "$HOME/task-a/skills" --pin v1.0.0`
